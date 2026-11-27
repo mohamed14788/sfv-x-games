@@ -213,6 +213,11 @@ function applyTranslations() {
         }
     });
 
+    // تحديث aria-labels للبطاقتين وزر اللغة حسب اللغة الحالية
+    if (playButton) playButton.setAttribute("aria-label", t("playNow"));
+    if (videosButton) videosButton.setAttribute("aria-label", t("videos"));
+    if (languageButton) languageButton.setAttribute("aria-label", t("changeLanguage"));
+
     // تحديث اسم اللغة الحالية
     if (languageCurrent) {
         const langNames = {
@@ -295,9 +300,14 @@ playButton?.addEventListener("click", function(e) {
     }
 });
 
-// زر الفيديوهات - يظهر رسالة "قيد التطوير"
+// زر الفيديوهات - يودي لصفحة الفيديوهات
 videosButton?.addEventListener("click", function(e) {
-    showComingSoon();
+    const target = this.dataset.target;
+    if (target) {
+        window.location.href = target;
+    } else {
+        showComingSoon();
+    }
 });
 
 // زر اللغة
