@@ -1225,7 +1225,14 @@ img {
     display: flex;
     align-items: center;
     justify-content: center;
- /* =========================================================
+    gap: 16px;
+    color: var(--text-muted);
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: 2px;
+}
+
+/* =========================================================
    21. RTL Support
    ========================================================= */
 
@@ -1293,12 +1300,6 @@ img {
     margin-left: 0;
     margin-right: auto;
 }
-   gap: 16px;
-    color: var(--text-muted);
-    font-size: 8px;
-    font-weight: 800;
-    letter-spacing: 2px;
-}
 
 .footer-brand {
     color: var(--text-secondary);
@@ -1344,7 +1345,11 @@ img {
     .games-sidebar {
         transform: translateX(100%);
     }
-    
+
+    [dir="rtl"] .games-sidebar {
+        transform: translateX(-100%);
+    }
+
     .games-sidebar.open {
         transform: translateX(0);
     }
