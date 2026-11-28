@@ -1,7 +1,59 @@
+/**
+ * =========================================================
+ * SFV-X GAMES - Main JavaScript Engine — WORKSTREAM B v2
+ * Base: overnight replacement games.js v2.1.0 (2026-11-28)
+ * This file is v2 of that replacement. Apply by copying over
+ * games/02-Games/games.js (same target path, same wiring:
+ * sfvx-data.js must still load BEFORE this file).
+ *
+ * MERGED 2026-11-28 (coordinator): workstream A IP-language integration
+ * applied on top — loadLanguage() cached-IP step + Arabic default,
+ * setLanguage(language, explicit), init() async geo lookup. The
+ * standalone games.js.patch.txt in ../ip-language/ is the audit trail;
+ * do NOT apply it again on top of this file.
+ *
+ * WHAT CHANGED vs the overnight v2.1.0 (workstream B, 2026-11-28):
+ *  1. SEARCH FIX — fuzzySearch rewritten: word-level matching on
+ *     title/tags/category only (full description no longer fuzzy-matched,
+ *     it can only weakly support a match), stricter threshold 0.65
+ *     (was > 0.2), results SORTED by searchScore desc, 1-2 letter terms
+ *     need exact/prefix word matches. See §6.
+ *  2. SEARCH UI — debounced input (~200 ms), a visible results bar
+ *     ("<label> — Showing X of Y games") so results never silently reuse
+ *     the "Most Popular" header, and a load-race fix: a query typed while
+ *     games.json is still fetching is re-applied after load.
+ *  3. INFINITE SCROLL / VIEW ALL — "View All" (and sidebar Popular/New)
+ *     now opens a paginated all-games view: 54 cards per batch, an
+ *     IntersectionObserver sentinel (scroll-listener + "Load more" button
+ *     fallback). Works with search and category filters too. The default
+ *     8-card Popular / New sections are unchanged.
+ *  4. STARS — verified in a jsdom harness (see README): the overnight
+ *     window.handleStarClick exposure DOES work; kept as-is, plus a
+ *     data-star/data-game-id hook and an in-place rating refresh so a star
+ *     click no longer re-renders the whole grid (no scroll jump).
+ *  5. POPULARITY CONSUMER — loads optional popularity-ranking.json
+ *     (workstream D) with silent fallback; used as the sort key for Most
+ *     Popular (plays desc, ranking desc, rating) and New Games
+ *     (addedDates desc, ranking desc, file order). Works identically when
+ *     the file is absent.
+ *  6. CATEGORIES (stretch) — category bar is built from games.json data
+ *     (Puzzle 740, Hypercasual 375, ... now appear; empty "strategy"
+ *     disappears). Falls back to the old hardcoded 7 before data loads.
+ *  7. DRIVE-BY P0 FIX (blocking verification) — showError() and
+ *     getFeaturedGame() were called but never defined in the overnight
+ *     file (ReferenceError on every load); minimal definitions added.
+ * Test hook: window.__SFVX_TEST__ exposes search/batch/ranking helpers
+ * for the jsdom harness. No UI effect.
+ * =========================================================
+ */
+
 /** 
  * ========================================================= 
  * SFV-X GAMES - Main JavaScript Engine 
- * Version: 2.0.1 (With Auto Language Detection)
+ * Version: 2.1.0 (Real ratings/plays/leaderboard/achievements/profile/house-ads)
+ * - Real data layer: games/02-Games/sfvx-data.js (loaded BEFORE this file).
+ * - Ratings are real: no fake 5.0 default; a game with no ratings shows that.
+ * - Stars were broken live (handleStarClick was never on window); fixed here.
  * ========================================================= 
  * 
  * متوافق مع games.html المرسل من المستخدم. 
@@ -23,6 +75,9 @@
  * - Hero 
  * - Statistics 
  * - LocalStorage 
+ * - Real plays/ratings via SFVX (localStorage now, Supabase when configured)
+ * - Leaderboard + Achievements + Profile (real, from activity)
+ * - House-ads slot (own games only, no third-party ads)
  * - تشغيل game-player.html?id= 
  */ 
  
@@ -35,6 +90,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const CONFIG = { 
         GAMES_PER_PAGE: 8, 
+        BATCH_SIZE: 54,
+        SEARCH_DEBOUNCE_MS: 200,
+        SEARCH_FUZZY_MIN: 0.65,
+        RANKING_FILE: "popularity-ranking.json",
         POPULAR_COUNT: 8, 
         NEW_COUNT: 8, 
 
@@ -104,7 +163,26 @@ document.addEventListener("DOMContentLoaded", () => {
             errorTitle: "Error", 
             loadError: "Failed to load games. Please refresh the page.", 
             noFavorites: "No favorite games yet.", 
-            profile: "Guest" 
+            profile: "Guest",
+            searchResults: "Search results",
+            showingCount: "Showing {shown} of {total} games",
+            allGamesTitle: "All Games",
+            loadMore: "Load more",
+            loadMoreRemaining: "Load more ({remaining} left)",
+            backToBrowse: "← Back to all games",
+            puzzle: "Puzzle",
+            hypercasual: "Hypercasual",
+            shooting: "Shooting",
+            clicker: "Clicker",
+            girls: "Girls",
+            stickman: "Stickman",
+            boys: "Boys",
+            multiplayer: "Multiplayer",
+            cooking: "Cooking",
+            soccer: "Soccer",
+            io: ".IO",
+            twoPlayer: "2 Player",
+            threeD: "3D"
         }, 
 
         ar: { 
@@ -157,7 +235,26 @@ document.addEventListener("DOMContentLoaded", () => {
             errorTitle: "خطأ", 
             loadError: "فشل تحميل الألعاب. حاول تحديث الصفحة.", 
             noFavorites: "لا توجد ألعاب مفضلة حتى الآن.", 
-            profile: "زائر" 
+            profile: "زائر",
+            searchResults: "نتائج البحث",
+            showingCount: "عرض {shown} من {total} لعبة",
+            allGamesTitle: "كل الألعاب",
+            loadMore: "عرض المزيد",
+            loadMoreRemaining: "عرض المزيد ({remaining} متبقية)",
+            backToBrowse: "← العودة لكل الألعاب",
+            puzzle: "ألغاز",
+            hypercasual: "خفيفة وسريعة",
+            shooting: "تصويب",
+            clicker: "نقر",
+            girls: "بنات",
+            stickman: "ستيكمان",
+            boys: "أولاد",
+            multiplayer: "جماعية",
+            cooking: "طبخ",
+            soccer: "كرة قدم",
+            io: ".IO",
+            twoPlayer: "لاعبان",
+            threeD: "ثلاثية الأبعاد"
         }, 
 
         es: { 
@@ -544,7 +641,12 @@ document.addEventListener("DOMContentLoaded", () => {
         favorites: [], 
         theme: "dark", 
         isSidebarOpen: false, 
-        isSearching: false 
+        isSearching: false,
+        gamesLoaded: false,
+        view: "default",
+        ranking: { loaded: false, scores: {}, addedDates: {} },
+        batch: { list: [], rendered: 0, observer: null, scrollHandler: null },
+        _ratingOnlyRefresh: false
     }; 
 
 
@@ -582,7 +684,10 @@ document.addEventListener("DOMContentLoaded", () => {
         randomGameLink: document.getElementById("randomGameLink"), 
         profileButton: document.getElementById("profileButton"), 
         newGamesSection: document.getElementById("newGamesSection"), 
-        featuredGame: document.getElementById("featuredGame") 
+        featuredGame: document.getElementById("featuredGame"),
+        resultsBar: document.getElementById("searchResultsBar"),
+        resultsBarText: document.getElementById("searchResultsText"),
+        backToBrowseBtn: document.getElementById("backToBrowseBtn")
     }; 
 
 
@@ -634,81 +739,275 @@ document.addEventListener("DOMContentLoaded", () => {
         return previous[b.length]; 
     } 
 
-    function getSimilarityScore(query, text) { 
-        if (!query || !text) return 0; 
-        const q = String(query).toLowerCase().trim(); 
-        const t = String(text).toLowerCase().trim(); 
-        if (!q || !t) return 0; 
-        if (q === t) return 1; 
-        if (t.includes(q)) return 0.95; 
+    /* ---------------------------------------------------------
+       WORKSTREAM B v2 — SEARCH (replaces the overnight fuzzySearch).
+       Why the old one failed (inspection §2): threshold > 0.2 on a
+       whole-string Levenshtein let ANY 5-7 letter title score > 0.2
+       ("Crakko" 0.5, "Paletto" 0.286), a substring anywhere in the
+       ~400-char description scored 0.95, and results were never sorted.
+       "Cargo" therefore returned 171 games, unsorted, in file order.
+       New rules:
+       - Matching is WORD-level. The query is split into terms; each term
+         is scored against each WORD of title / tags / category.
+         Exact word = 1, word starting with the term = 0.98,
+         word containing the term (term >= 3 letters) = 0.95,
+         otherwise Levenshtein similarity on that word.
+       - 1-letter terms need an EXACT word match (a prefix rule would
+         match every word starting with that letter — "a" alone matched
+         1,261 games in testing); 2-letter terms get exact/prefix only,
+         no mid-word substring and no Levenshtein.
+       - The full description is NEVER fuzzy-matched. A description
+         substring can only add a weak 0.45 support score — it can never
+         create a match on its own (old bug: "cargo" in a description
+         scored 0.95 and matched "US Army Truck Driving").
+       - Field weights: title 1.0, tags 0.9, category 0.85.
+       - Keep a game only if mean term score >= SEARCH_FUZZY_MIN (0.65)
+         AND every term scores >= 0.55 (so "cargo truck" needs both words).
+         0.65 (not 0.6): measured on the real catalogue, 0.6 still admits
+         3-letter near-misses — e.g. word "car" vs term "cargo" is exactly
+         0.60 — while 1-edit typos on 4-5 letter words score 0.75-0.80,
+         so real typo tolerance survives.
+       - Results are SORTED by searchScore desc, then real plays desc,
+         then title — best match first.
+       --------------------------------------------------------- */
+    function normalizeSearchText(value) {
+        return String(value || "").toLowerCase().replace(/[\u2019']/g, "'").trim();
+    }
 
-        const distance = levenshteinDistance(q, t); 
-        const maxLength = Math.max(q.length, t.length); 
-        return maxLength ? 1 - distance / maxLength : 0; 
-    } 
+    function splitSearchWords(text) {
+        return String(text || "").toLowerCase().split(/[^a-z0-9\u0600-\u06ff]+/).filter(Boolean);
+    }
 
-    function fuzzySearch(query, games) { 
-        if (!query || !query.trim()) return games; 
-        const terms = query.toLowerCase().trim().split(/\s+/); 
+    function wordSimilarity(term, word) {
+        if (!term || !word) return 0;
+        if (term === word) return 1;
+        // 1-letter terms: exact word only. A prefix rule here would match
+        // every word starting with that letter ("a" -> 1,261 games).
+        if (term.length === 1) return 0;
+        if (word.startsWith(term)) return 0.98;
+        if (term.length >= 3 && word.includes(term)) return 0.95;
+        if (term.length < 3) return 0;
+        const distance = levenshteinDistance(term, word);
+        const maxLength = Math.max(term.length, word.length);
+        return maxLength ? 1 - distance / maxLength : 0;
+    }
 
-        return games.map(game => { 
-            const title = String(game.title || "").toLowerCase(); 
-            const category = String(game.category || "").toLowerCase(); 
-            const tags = String(game.tags || "").toLowerCase(); 
-            const description = String(game.description || "").toLowerCase(); 
+    function fieldWordScore(term, text) {
+        const words = splitSearchWords(text);
+        let best = 0;
+        words.forEach(word => {
+            const score = wordSimilarity(term, word);
+            if (score > best) best = score;
+        });
+        return best;
+    }
 
-            let totalScore = 0; 
+    function fuzzySearch(query, games) {
+        if (!query || !query.trim()) return games;
+        const terms = normalizeSearchText(query).split(/\s+/).filter(Boolean);
+        if (!terms.length) return games;
+        const minScore = CONFIG.SEARCH_FUZZY_MIN;
 
-            terms.forEach(term => { 
-                const titleScore = getSimilarityScore(term, title); 
-                const categoryScore = getSimilarityScore(term, category); 
-                const tagsScore = getSimilarityScore(term, tags); 
-                const descriptionScore = getSimilarityScore(term, description); 
+        return games.map(game => {
+            const title = game.title || "";
+            const category = game.category || "";
+            const tags = game.tags || "";
+            const description = game.description || "";
 
-                const score = Math.max(titleScore, categoryScore, tagsScore, descriptionScore); 
-                totalScore = Math.max(totalScore, score); 
-            }); 
+            const termScores = terms.map(term => {
+                const titleScore = fieldWordScore(term, title);
+                const tagsScore = fieldWordScore(term, tags) * 0.9;
+                const categoryScore = fieldWordScore(term, category) * 0.85;
+                const descWords = splitSearchWords(description);
+                const descScore = (term.length >= 3 && descWords.some(word => word.includes(term))) ? 0.45 : 0;
+                return Math.max(titleScore, tagsScore, categoryScore, descScore);
+            });
 
-            return { ...game, searchScore: totalScore }; 
-        }).filter(game => game.searchScore > 0.2); 
+            const mean = termScores.reduce((a, b) => a + b, 0) / termScores.length;
+            const worst = Math.min.apply(null, termScores);
+            return { ...game, searchScore: mean, _worstTermScore: worst };
+        }).filter(game => game.searchScore >= minScore && game._worstTermScore >= 0.55)
+          .sort((a, b) => (b.searchScore - a.searchScore)
+              || (getGamePlays(b.id) - getGamePlays(a.id))
+              || String(a.title || "").localeCompare(String(b.title || "")))
+          .map(game => {
+              const copy = { ...game };
+              delete copy._worstTermScore;
+              return copy;
+          });
+    }
+
+    /* Debounce helper for the search input (see setupEventListeners). */
+    let searchDebounceTimer = null;
+    function debouncedHandleSearch(value) {
+        if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = setTimeout(() => {
+            searchDebounceTimer = null;
+            handleSearch(value);
+        }, CONFIG.SEARCH_DEBOUNCE_MS);
     }
    /* ========================================================= 
     7. DATA LOADING 
     ========================================================= */ 
     async function loadGames() {
-        try { 
-            const response = await fetch("games.json", { 
-                cache: "no-cache" 
-            }); 
+        try {
+            const response = await fetch("games.json", {
+                cache: "no-cache"
+            });
 
-            if (!response.ok) { 
-                throw new Error(`HTTP ${response.status}`); 
-            } 
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
 
-            const data = await response.json(); 
+            const data = await response.json();
 
-            if (!Array.isArray(data)) { 
-                throw new Error("games.json must contain an array."); 
-            } 
+            if (!Array.isArray(data)) {
+                throw new Error("games.json must contain an array.");
+            }
 
-            state.allGames = data.filter(Boolean); 
-            state.filteredGames = [...state.allGames]; 
+            state.allGames = data.filter(Boolean);
+            state.filteredGames = [...state.allGames];
+            state.gamesLoaded = true;
 
-            updateStats(); 
-            renderCategories(); 
-            renderPopularGames(); 
-            renderNewGames(); 
-            updateHero(); 
-            renderFavoritesBadge(); 
+            updateStats();
+            renderCategories();
+            // LOAD-RACE FIX (inspection §2, P1): if the visitor already typed
+            // a query, picked a category, or opened View All while the ~2 MB
+            // games.json was still fetching, re-apply that view instead of
+            // blindly re-rendering the default sections (which used to wipe
+            // the search view while the query text stayed in the box).
+            // Favorites/Recent opened mid-fetch have no query/category, so
+            // they are just re-rendered as-is via renderMain().
+            const hasPendingView = state.searchQuery.trim()
+                || state.currentCategory !== "all"
+                || state.view === "all-popular" || state.view === "all-new";
+            if (hasPendingView) {
+                applyFilters();
+            } else if (state.view === "filtered") {
+                renderMain();
+            } else {
+                renderPopularGames();
+                renderNewGames();
+            }
+            updateHero();
+            renderFavoritesBadge();
 
-            console.log(`SFV-X Games loaded successfully: ${state.allGames.length} games`); 
-            return state.allGames; 
+            console.log(`SFV-X Games loaded successfully: ${state.allGames.length} games`);
+            return state.allGames;
 
-        } catch (error) { 
-            console.error("SFV-X Games loading error:", error); 
-            showError(translate("loadError")); 
-            return []; 
-        } 
+        } catch (error) {
+            console.error("SFV-X Games loading error:", error);
+            showError(translate("loadError"));
+            return [];
+        }
+    }
+
+    /* ---------------------------------------------------------
+       WORKSTREAM B v2 — DRIVE-BY P0 FIX.
+       The overnight file CALLED showError() (loadGames catch) and
+       getFeaturedGame() (updateHero, hero buttons) but defined
+       NEITHER, so every load threw a ReferenceError inside the try,
+       the catch then threw a second ReferenceError from showError,
+       and the hero buttons were dead. Minimal definitions:
+       --------------------------------------------------------- */
+    function showError(message) {
+        console.error("SFV-X Games error:", message);
+        const grid = DOM.popularGrid;
+        if (!grid) return;
+        grid.innerHTML = `
+                <div class="search-empty" style="grid-column:1/-1;">
+                    <div class="empty-icon">⚠️</div>
+                    <h2>${escapeHTML(translate("errorTitle"))}</h2>
+                    <p>${escapeHTML(message || translate("loadError"))}</p>
+                </div>
+            `;
+    }
+
+    function getFeaturedGame() {
+        if (!state.allGames.length) return null;
+        const ranked = [...state.allGames].sort((a, b) => getGamePlays(b.id) - getGamePlays(a.id));
+        return ranked[0] || state.allGames[0];
+    }
+
+    /* ---------------------------------------------------------
+       WORKSTREAM B v2 — POPULARITY-RANKING CONSUMER (workstream D).
+       Shared schema (do not change):
+         {"version":1,"generated":"2026-11-28",
+          "ranked":[{"id":"83169","rank":1,"score":100,"evidence":"..."}],
+          "addedDates":{"83169":"2024-03-02"}}
+       The file is OPTIONAL: fetch() failure / 404 / bad JSON all fail
+       silently and every consumer falls back to the overnight behaviour
+       (plays, then rating, then file order). Nothing here throws.
+       --------------------------------------------------------- */
+    async function loadPopularityRanking() {
+        try {
+            const response = await fetch(CONFIG.RANKING_FILE, { cache: "no-cache" });
+            if (!response.ok) return false;
+            const data = await response.json();
+            if (!data || !Array.isArray(data.ranked)) return false;
+            const scores = {};
+            const addedDates = {};
+            data.ranked.forEach(item => {
+                if (item && item.id !== undefined && item.id !== null) {
+                    scores[String(item.id)] = Number(item.score) || 0;
+                }
+            });
+            if (data.addedDates && typeof data.addedDates === "object") {
+                Object.keys(data.addedDates).forEach(id => {
+                    addedDates[String(id)] = String(data.addedDates[id]);
+                });
+            }
+            state.ranking = { loaded: true, scores, addedDates };
+            console.log(`SFV-X popularity ranking loaded: ${Object.keys(scores).length} ranked games`);
+            return true;
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function getRankingScore(id) {
+        const score = state.ranking.scores[String(id)];
+        return typeof score === "number" ? score : 0;
+    }
+
+    function getAddedDateForGame(game) {
+        const fromRanking = state.ranking.addedDates[String(game.id)];
+        if (fromRanking) return fromRanking;
+        return game.added || "";
+    }
+
+    function gameAddedTime(game) {
+        const date = getAddedDateForGame(game);
+        return date ? Date.parse(date) : 0;
+    }
+
+    /* Full-catalogue orderings (the 8-card sections slice the top 8;
+       the View All view paginates the whole list). */
+    function sortedPopularList() {
+        return [...state.allGames].sort((a, b) => {
+            const playsA = getGamePlays(a.id);
+            const playsB = getGamePlays(b.id);
+            if (playsB !== playsA) return playsB - playsA;
+            const rankA = getRankingScore(a.id);
+            const rankB = getRankingScore(b.id);
+            if (rankB !== rankA) return rankB - rankA;
+            const rateA = getGameRating(a.id) || 0;
+            const rateB = getGameRating(b.id) || 0;
+            return rateB - rateA;
+        });
+    }
+
+    function sortedNewList() {
+        const withIndex = state.allGames.map((game, index) => ({ game, index }));
+        return withIndex.sort((a, b) => {
+            const dateA = gameAddedTime(a.game);
+            const dateB = gameAddedTime(b.game);
+            if (dateB !== dateA) return dateB - dateA;
+            const rankA = getRankingScore(a.game.id);
+            const rankB = getRankingScore(b.game.id);
+            if (rankB !== rankA) return rankB - rankA;
+            return b.index - a.index;
+        }).map(item => item.game);
     }
 
     /* ========================================================= 
@@ -716,6 +1015,8 @@ document.addEventListener("DOMContentLoaded", () => {
     ========================================================= */ 
 
     function getGamePlays(id) {
+        // Real count: backend total when sfvx-data.js has one cached, else this device.
+        if (window.SFVX) return window.SFVX.getPlays(id);
         try {
             const counts = JSON.parse(localStorage.getItem(CONFIG.PLAYS_KEY)) || {};
             return Number(counts[id]) || 0;
@@ -725,6 +1026,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function incrementGamePlays(id) {
+        // One real play per click (SFVX dedupes per session, so the later
+        // game-player.html load does not count the same click twice).
+        if (window.SFVX) {
+            const game = state.allGames.find(g => String(g.id) === String(id));
+            window.SFVX.recordPlay(id, game ? {
+                title: game.title, thumb: game.thumb || game.thumbnail || game.image || "",
+                category: game.category || ""
+            } : null);
+            return;
+        }
         try {
             let counts = JSON.parse(localStorage.getItem(CONFIG.PLAYS_KEY)) || {};
             counts[id] = (Number(counts[id]) || 0) + 1;
@@ -734,24 +1045,37 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
+    // Returns the REAL average rating, or null when nobody rated yet.
+    // The old code returned a fake 5.0 for every unrated game — removed.
     function getGameRating(id) {
+        if (window.SFVX) return window.SFVX.getRating(id).avg;
         try {
             const ratings = JSON.parse(localStorage.getItem(CONFIG.RATINGS_KEY)) || {};
-            return Number(ratings[id]) || 5.0; // افتراضي لو مافيش تقييم
+            const v = Number(ratings[id]);
+            return v ? v : null;
         } catch (e) {
-            return 5.0;
+            return null;
         }
     }
 
+    // One rating per visitor per game, changeable. Returns ids of achievements
+    // unlocked by this rating (for the toast in handleStarClick).
     function rateGame(id, score) {
-        try {
-            let ratings = JSON.parse(localStorage.getItem(CONFIG.RATINGS_KEY)) || {};
-            ratings[id] = Number(score);
-            localStorage.setItem(CONFIG.RATINGS_KEY, JSON.stringify(ratings));
-            applyFilters(); // إعادة ترتيب الألعاب فوراً حسب التقييم الجديد
-        } catch (e) {
-            console.warn("Could économiques save rating:", e);
+        let newly = [];
+        if (window.SFVX) {
+            newly = window.SFVX.rate(id, score) || [];
+        } else {
+            try {
+                let ratings = JSON.parse(localStorage.getItem(CONFIG.RATINGS_KEY)) || {};
+                ratings[id] = Number(score);
+                localStorage.setItem(CONFIG.RATINGS_KEY, JSON.stringify(ratings));
+            } catch (e) {
+                console.warn("Could not save rating:", e);
+            }
         }
+        state._ratingOnlyRefresh = true;
+        applyFilters(); // إعادة ترتيب الألعاب فوراً حسب التقييم الجديد
+        return newly;
     }
 
 /* ========================================================= 
@@ -763,9 +1087,16 @@ document.addEventListener("DOMContentLoaded", () => {
         const category = game.category || "Game"; 
         const thumbnail = game.thumb || game.thumbnail || game.image || ""; 
 
-        // جلب عدد الزيارات والتقييم المخزن محلياً لهذه اللعبة بالذات
+        // Real plays + real average rating for this game (no fakes).
         const currentPlays = getGamePlays(id);
-        const currentRating = getGameRating(id);
+        const ratingInfo = window.SFVX
+            ? window.SFVX.getRating(id)
+            : { avg: getGameRating(id), count: 0, my: null };
+        const currentRating = ratingInfo.avg; // number, or null = nobody rated yet
+        const ratingCount = ratingInfo.count || 0;
+        const ratingLabel = currentRating === null
+            ? (state.currentLanguage === "ar" ? "لا تقييم بعد — كن أول من يقيّم" : "No ratings yet — be the first to rate")
+            : "(" + currentRating.toFixed(1) + " · " + ratingCount + ")";
 
         const tags = game.tags 
             ? String(game.tags).split(",").slice(0, 2).map(tag => tag.trim()).filter(Boolean).join(", ") 
@@ -822,10 +1153,10 @@ document.addEventListener("DOMContentLoaded", () => {
                     <div class="game-rating-stars-container" data-game-id="${escapeHTML(id)}" style="display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 10px; background: rgba(0,0,0,0.2); padding: 5px; border-radius: 8px;">
                         <div class="stars-list" style="display: flex; gap: 2px; cursor: pointer;">
                             ${[1, 2, 3, 4, 5].map(star => `
-                                <span onclick="handleStarClick('${escapeHTML(id)}', ${star}, this)" style="font-size: 16px; color: ${star <= Math.round(currentRating) ? '#ffc107' : '#555'}; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">★</span>
+                                <span data-star="${star}" data-game-id="${escapeHTML(id)}" onclick="handleStarClick('${escapeHTML(id)}', ${star}, this)" style="font-size: 16px; color: ${star <= Math.round(currentRating || 0) ? '#ffc107' : '#555'}; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">★</span>
                             `).join('')}
                         </div>
-                        <span class="rating-number-${escapeHTML(id)}" style="font-size: 11px; margin-right: 6px; color: #ffc107; font-weight: bold;">(${currentRating.toFixed(1)})</span>
+                        <span class="rating-number-${escapeHTML(id)}" style="font-size: 11px; margin-right: 6px; color: #ffc107; font-weight: bold;">${escapeHTML(ratingLabel)}</span>
                     </div>
                 </div> 
             </article> 
@@ -854,82 +1185,293 @@ document.addEventListener("DOMContentLoaded", () => {
         bindGameCardEvents(grid); 
     } 
 
-    function bindGameCardEvents(grid) { 
-        grid.querySelectorAll(".game-card-play").forEach(button => { 
-            button.addEventListener("click", event => { 
-                event.stopPropagation(); 
-                playGame(button.dataset.id); 
-            }); 
-        }); 
+    function bindGameCardNodes(root) {
+        root.querySelectorAll(".game-card-play").forEach(button => {
+            button.addEventListener("click", event => {
+                event.stopPropagation();
+                playGame(button.dataset.id);
+            });
+        });
 
-        grid.querySelectorAll(".game-card-favorite").forEach(button => { 
-            button.addEventListener("click", event => { 
-                event.stopPropagation(); 
-                toggleFavorite(button.dataset.id); 
-            }); 
-        }); 
+        root.querySelectorAll(".game-card-favorite").forEach(button => {
+            button.addEventListener("click", event => {
+                event.stopPropagation();
+                toggleFavorite(button.dataset.id);
+            });
+        });
 
-        grid.querySelectorAll(".game-card").forEach(card => { 
-            card.addEventListener("click", event => { 
-                if (event.target.closest(".game-card-favorite") || event.target.closest(".game-card-play")) { 
-                    return; 
-                } 
-                playGame(card.dataset.id); 
-            }); 
+        root.querySelectorAll(".game-card").forEach(card => {
+            card.addEventListener("click", event => {
+                // V2: star clicks must NOT bubble into playGame — without
+                // this guard a star click rated the game AND navigated to
+                // the player page (the overnight guard only excluded the
+                // favorite/play buttons).
+                if (event.target.closest(".game-card-favorite") || event.target.closest(".game-card-play") || event.target.closest(".game-rating-stars-container")) {
+                    return;
+                }
+                playGame(card.dataset.id);
+            });
 
-            card.addEventListener("keydown", event => { 
-                if (event.key === "Enter" || event.key === " ") { 
-                    event.preventDefault(); 
-                    playGame(card.dataset.id); 
-                } 
-            }); 
-        }); 
+            card.addEventListener("keydown", event => {
+                if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    playGame(card.dataset.id);
+                }
+            });
+        });
+    }
+
+    function bindGameCardEvents(grid) {
+        if (grid) bindGameCardNodes(grid);
     }
 
 
 /* ========================================================= 
     10. POPULAR / NEW 
     ========================================================= */ 
-    function renderPopularGames() { 
-        const popular = [...state.allGames].sort((a, b) => { 
-            // جلب عدد مرات اللعب والتقييم الحقيقي المخزن محلياً للمستخدمين
-            const aPlays = getGamePlays(a.id) || Number(a.popularity ?? a.views ?? 0);
-            const bPlays = getGamePlays(b.id) || Number(b.popularity ?? b.views ?? 0);
-            
-            const aRate = getGameRating(a.id);
-            const bRate = getGameRating(b.id);
+    function renderPopularGames() {
+        renderGames(DOM.popularGrid, sortedPopularList().slice(0, CONFIG.POPULAR_COUNT));
+    }
 
-            // الترتيب المشترك: دمج عدد مرات اللعب الفعلي مع التقييم ليكون الترتيب ذكياً وحقيقياً
-            return (bPlays + bRate * 10) - (aPlays + aRate * 10); 
-        }).slice(0, CONFIG.POPULAR_COUNT); 
+    function renderNewGames() {
+        renderGames(DOM.newGrid, sortedNewList().slice(0, CONFIG.NEW_COUNT));
+    }
 
-        renderGames(DOM.popularGrid, popular); 
-    } 
+    /* ---------------------------------------------------------
+       WORKSTREAM B v2 — RENDER MAIN + BATCHED (INFINITE-SCROLL) VIEW.
+       Views (state.view): "default" (8+8 cards, unchanged),
+       "all-popular" / "all-new" (View All: the whole sorted catalogue),
+       "filtered" (search results / category / favorites / recent).
+       The non-default views NEVER render the whole list at once:
+       BATCH_SIZE (54) cards are appended per batch, then an
+       IntersectionObserver sentinel (rootMargin 600px) loads the next
+       batch as the visitor scrolls. Fallbacks, in order: a window scroll
+       listener (when IntersectionObserver is missing, e.g. old browsers
+       and jsdom) and a visible "Load more (N left)" button, which always
+       works. Every view change tears the old batching down first
+       (observer disconnected, sentinel + button removed).
+       --------------------------------------------------------- */
+    function currentBatchedList() {
+        if (state.view === "all-popular") return sortedPopularList();
+        if (state.view === "all-new") return sortedNewList();
+        return state.filteredGames;
+    }
 
-    function renderNewGames() { 
-        const newGames = [...state.allGames].reverse().slice(0, CONFIG.NEW_COUNT); 
-        renderGames(DOM.newGrid, newGames); 
-    } 
+    function teardownBatching() {
+        if (state.batch.observer) {
+            state.batch.observer.disconnect();
+            state.batch.observer = null;
+        }
+        if (state.batch.scrollHandler) {
+            window.removeEventListener("scroll", state.batch.scrollHandler);
+            state.batch.scrollHandler = null;
+        }
+        document.getElementById("sfvxSentinel")?.remove();
+        document.getElementById("sfvxLoadMoreWrap")?.remove();
+        state.batch.rendered = 0;
+        state.batch.list = [];
+    }
 
-    function renderFilteredGames() { 
-        renderGames(DOM.popularGrid, state.filteredGames); 
+    function ensureResultsBar() {
+        let bar = document.getElementById("searchResultsBar");
+        if (!bar) {
+            const grid = DOM.popularGrid;
+            if (!grid || !grid.parentNode) return null;
+            bar = document.createElement("div");
+            bar.id = "searchResultsBar";
+            bar.className = "sfvx-results-bar";
+            bar.innerHTML = '<button type="button" id="backToBrowseBtn" class="sfvx-back-btn"></button><span id="searchResultsText" role="status" aria-live="polite"></span>';
+            grid.parentNode.insertBefore(bar, grid);
+        }
+        // Bind the Back button whether the bar came from games.html (the
+        // patch) or was created here — but only once.
+        const backBtn = bar.querySelector("#backToBrowseBtn");
+        if (backBtn && !backBtn._sfvxBound) {
+            backBtn._sfvxBound = true;
+            backBtn.addEventListener("click", () => {
+                resetView();
+                scrollToTop();
+            });
+        }
+        if (!document.getElementById("sfvxBatchStyles")) {
+            const style = document.createElement("style");
+            style.id = "sfvxBatchStyles";
+            style.textContent = `.sfvx-results-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 16px;padding:10px 14px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:12px;background:var(--bg-card,rgba(255,255,255,.04))}
+.sfvx-back-btn{background:var(--bg-elevated,rgba(255,255,255,.08));color:inherit;border:1px solid var(--border,rgba(255,255,255,.2));border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer}
+.sfvx-back-btn:hover{border-color:#7c3cff}
+#searchResultsText{font-weight:700}
+#sfvxLoadMoreWrap{text-align:center;margin:20px 0}
+#sfvxLoadMoreBtn{min-width:220px}`;
+            document.head.appendChild(style);
+        }
+        return bar;
+    }
 
-        if (DOM.newGamesSection) { 
-            DOM.newGamesSection.style.display = state.isSearching ? "none" : ""; 
-        } 
+    function updateResultsBar(shown, total, hide) {
+        const bar = ensureResultsBar();
+        if (!bar) return;
+        bar.style.display = hide ? "none" : "";
+        if (hide) return;
+        const label = state.view === "all-popular" ? translate("mostPopular")
+            : state.view === "all-new" ? translate("newGamesTitle")
+            : state.isSearching ? translate("searchResults")
+            : translate("allGamesTitle");
+        const text = bar.querySelector("#searchResultsText");
+        if (text) {
+            text.textContent = label + " — " + translate("showingCount")
+                .replace("{shown}", String(shown)).replace("{total}", String(total));
+        }
+        const back = bar.querySelector("#backToBrowseBtn");
+        if (back) back.textContent = translate("backToBrowse");
+    }
 
-        if (DOM.searchEmpty) { 
-            DOM.searchEmpty.hidden = !(state.isSearching && state.filteredGames.length === 0); 
-        } 
+    function updateLoadMoreButton() {
+        const grid = DOM.popularGrid;
+        if (!grid || !grid.parentNode) return;
+        let wrap = document.getElementById("sfvxLoadMoreWrap");
+        const remaining = state.batch.list.length - state.batch.rendered;
+        if (state.view === "default" || remaining <= 0) {
+            wrap?.remove();
+            return;
+        }
+        if (!wrap) {
+            wrap = document.createElement("div");
+            wrap.id = "sfvxLoadMoreWrap";
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.id = "sfvxLoadMoreBtn";
+            btn.className = "primary-button";
+            btn.addEventListener("click", () => appendNextBatch());
+            wrap.appendChild(btn);
+            grid.parentNode.insertBefore(wrap, grid.nextSibling);
+        }
+        const btn = wrap.querySelector("#sfvxLoadMoreBtn");
+        if (btn) {
+            btn.textContent = translate("loadMoreRemaining").replace("{remaining}", String(remaining));
+        }
+    }
+
+    function appendNextBatch() {
+        const grid = DOM.popularGrid;
+        if (!grid) return false;
+        const list = state.batch.list;
+        const start = state.batch.rendered;
+        if (start >= list.length) {
+            updateResultsBar(list.length, list.length, false);
+            updateLoadMoreButton();
+            return false;
+        }
+        const slice = list.slice(start, start + CONFIG.BATCH_SIZE);
+        const temp = document.createElement("div");
+        temp.innerHTML = slice.map(game => renderGameCard(game, true)).join("");
+        bindGameCardNodes(temp);
+        while (temp.firstChild) grid.appendChild(temp.firstChild);
+        state.batch.rendered += slice.length;
+        const sentinel = document.getElementById("sfvxSentinel");
+        if (sentinel) grid.appendChild(sentinel);
+        updateResultsBar(state.batch.rendered, list.length, false);
+        updateLoadMoreButton();
+        return true;
+    }
+
+    function setupSentinel() {
+        const grid = DOM.popularGrid;
+        if (!grid || !state.batch.list.length) return;
+        let sentinel = document.getElementById("sfvxSentinel");
+        if (!sentinel) {
+            sentinel = document.createElement("div");
+            sentinel.id = "sfvxSentinel";
+            sentinel.setAttribute("aria-hidden", "true");
+            sentinel.style.cssText = "height:1px;grid-column:1/-1;";
+        }
+        grid.appendChild(sentinel);
+        if ("IntersectionObserver" in window && typeof window.IntersectionObserver === "function") {
+            state.batch.observer = new IntersectionObserver(entries => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) appendNextBatch();
+                });
+            }, { rootMargin: "600px" });
+            state.batch.observer.observe(sentinel);
+        } else {
+            state.batch.scrollHandler = () => {
+                const rect = sentinel.getBoundingClientRect();
+                if (rect.top < window.innerHeight + 600) appendNextBatch();
+            };
+            window.addEventListener("scroll", state.batch.scrollHandler, { passive: true });
+        }
+    }
+
+    function renderMain() {
+        const grid = DOM.popularGrid;
+        if (!grid) return;
+        teardownBatching();
+        const isDefault = state.view === "default";
+        if (DOM.newGamesSection) {
+            DOM.newGamesSection.style.display = isDefault ? "" : "none";
+        }
+        if (DOM.searchEmpty) {
+            DOM.searchEmpty.hidden = !(state.isSearching && state.view === "filtered" && state.filteredGames.length === 0);
+        }
+        if (isDefault) {
+            updateResultsBar(0, 0, true);
+            renderPopularGames();
+            renderNewGames();
+            return;
+        }
+        const list = currentBatchedList();
+        state.batch.list = list;
+        state.batch.rendered = 0;
+        grid.innerHTML = "";
+        updateResultsBar(0, list.length, false);
+        appendNextBatch();
+        setupSentinel();
+        updateLoadMoreButton();
+    }
+
+    function renderFilteredGames() {
+        renderMain();
     }
 
 
 /* ========================================================= 
     11. CATEGORIES 
     ========================================================= */ 
-    function getCategories() { 
-        return ["all", "action", "adventure", "racing", "sports", "strategy", "arcade"]; 
-    } 
+    /* ---------------------------------------------------------
+       WORKSTREAM B v2 — STRETCH: categories built from the data.
+       The old list hardcoded 7 categories: Puzzle (740 games!) was
+       missing and "strategy" matched 0 games. Now the bar lists every
+       real category, biggest first, so all 19 values in games.json are
+       reachable (except the 2 games whose category is an empty string —
+       a data defect, not a UI one). Before games.json loads, the old
+       hardcoded list is used so the bar is never empty.
+       --------------------------------------------------------- */
+    function getCategories() {
+        if (!state.allGames.length) {
+            return ["all", "action", "adventure", "racing", "sports", "strategy", "arcade"];
+        }
+        const counts = {};
+        state.allGames.forEach(game => {
+            const category = String(game.category || "").trim();
+            if (category) counts[category] = (counts[category] || 0) + 1;
+        });
+        return ["all"].concat(Object.keys(counts).sort((a, b) =>
+            (counts[b] - counts[a]) || a.localeCompare(b)));
+    }
+
+    const CATEGORY_LABEL_KEYS = {
+        "puzzle": "puzzle", "hypercasual": "hypercasual", "shooting": "shooting",
+        "clicker": "clicker", "girls": "girls", "stickman": "stickman",
+        "boys": "boys", "multiplayer": "multiplayer", "cooking": "cooking",
+        "soccer": "soccer", ".io": "io", "2 player": "twoPlayer", "3d": "threeD"
+    };
+
+    function categoryLabel(category) {
+        if (category === "all") return translate("all");
+        const lower = String(category || "").toLowerCase();
+        const key = CATEGORY_LABEL_KEYS[lower] || lower;
+        const label = translate(key);
+        return label === key ? category : label;
+    }
 
     function renderCategories() { 
         if (!DOM.categoriesList) return; 
@@ -939,7 +1481,7 @@ document.addEventListener("DOMContentLoaded", () => {
         DOM.categoriesList.innerHTML = categories.map(category => { 
             return ` 
                 <button class="category-button ${category === state.currentCategory ? "active" : ""}" data-category="${category}" type="button"> 
-                    ${escapeHTML(translate(category))} 
+                    ${escapeHTML(categoryLabel(category))} 
                 </button> 
             `; 
         }).join(""); 
@@ -961,34 +1503,60 @@ document.addEventListener("DOMContentLoaded", () => {
         applyFilters(); 
     } 
 
-    function applyFilters() { 
-        let games = [...state.allGames]; 
+    function applyFilters() {
+        // Rating-only refresh (from a star click): update the numbers in
+        // place instead of re-rendering the whole grid, so the visitor
+        // does not lose their scroll position mid-list. The sort order
+        // refreshes on the next filter/navigation change.
+        if (state._ratingOnlyRefresh) {
+            state._ratingOnlyRefresh = false;
+            updateVisibleRatings();
+            return;
+        }
 
-        if (state.currentCategory !== "all") { 
-            games = games.filter(game => 
-                String(game.category || "").toLowerCase() === state.currentCategory.toLowerCase() 
-            ); 
-        } 
+        let games = [...state.allGames];
 
-        if (state.searchQuery && state.searchQuery.trim()) { 
-            games = fuzzySearch(state.searchQuery, games); 
-            state.isSearching = true; 
-        } else { 
-            state.isSearching = false; 
-        } 
+        if (state.currentCategory !== "all") {
+            games = games.filter(game =>
+                String(game.category || "").toLowerCase() === state.currentCategory.toLowerCase()
+            );
+        }
 
-        state.filteredGames = games; 
-        renderFilteredGames(); 
+        if (state.searchQuery && state.searchQuery.trim()) {
+            games = fuzzySearch(state.searchQuery, games);
+            state.isSearching = true;
+        } else {
+            state.isSearching = false;
+        }
 
-        if (!state.isSearching && state.currentCategory === "all") { 
-            renderPopularGames(); 
-            renderNewGames(); 
-        } else { 
-            const newSection = DOM.newGamesSection; 
-            if (newSection) { 
-                newSection.style.display = "none"; 
-            } 
-        } 
+        state.filteredGames = games;
+        if (state.isSearching || state.currentCategory !== "all") {
+            state.view = "filtered";
+        } else if (state.view !== "all-popular" && state.view !== "all-new") {
+            state.view = "default";
+        }
+        renderMain();
+    }
+
+    /* Re-paints star colours + rating labels on the cards that are
+       currently on screen, without touching order or scroll. */
+    function updateVisibleRatings() {
+        document.querySelectorAll(".game-rating-stars-container").forEach(container => {
+            const id = container.getAttribute("data-game-id");
+            if (!id) return;
+            const info = window.SFVX
+                ? window.SFVX.getRating(id)
+                : { avg: getGameRating(id), count: 0 };
+            container.querySelectorAll(".stars-list span").forEach((star, index) => {
+                star.style.color = (index + 1) <= Math.round(info.avg || 0) ? "#ffc107" : "#555";
+            });
+            const label = container.querySelector('[class^="rating-number-"]');
+            if (label) {
+                label.textContent = info.avg === null
+                    ? (state.currentLanguage === "ar" ? "لا تقييم بعد — كن أول من يقيّم" : "No ratings yet — be the first to rate")
+                    : "(" + info.avg.toFixed(1) + " · " + (info.count || 0) + ")";
+            }
+        });
     }
 
 
@@ -1105,34 +1673,27 @@ function playGame(id) {
         DOM.favoritesBadge.style.display = count > 0 ? "inline-flex" : "none"; 
     } 
 
-    function showFavorites() { 
-        const favorites = state.allGames.filter(game => 
-            state.favorites.includes(String(game.id)) 
-        ); 
+    function showFavorites() {
+        const favorites = state.allGames.filter(game =>
+            state.favorites.includes(String(game.id))
+        );
 
-        state.filteredGames = favorites; 
-        state.isSearching = true; 
-        state.searchQuery = ""; 
-        state.currentCategory = "all"; 
+        state.filteredGames = favorites;
+        state.isSearching = true;
+        state.view = "filtered";
+        state.searchQuery = "";
+        state.currentCategory = "all";
 
-        if (DOM.searchInput) { 
-            DOM.searchInput.value = ""; 
-        } 
+        if (DOM.searchInput) {
+            DOM.searchInput.value = "";
+        }
 
-        if (DOM.clearSearch) { 
-            DOM.clearSearch.classList.remove("visible"); 
-        } 
+        if (DOM.clearSearch) {
+            DOM.clearSearch.classList.remove("visible");
+        }
 
-        renderCategories(); 
-        renderGames(DOM.popularGrid, favorites); 
-
-        if (DOM.newGamesSection) { 
-            DOM.newGamesSection.style.display = "none"; 
-        } 
-
-        if (DOM.searchEmpty) { 
-            DOM.searchEmpty.hidden = favorites.length > 0; 
-        } 
+        renderCategories();
+        renderMain();
     }
  
 /* ========================================================= 
@@ -1167,24 +1728,37 @@ function loadLanguage() {
         }
     } catch (e) {}
 
+    // IP geolocation (cached result only — synchronous, no network wait).
+    // SFVXGeo.getCachedLanguage() returns null when the user has an
+    // explicit choice, when there is no cache, or when it expired.
+    if (window.SFVXGeo) {
+        const geoLang = window.SFVXGeo.getCachedLanguage();
+        if (geoLang && TRANSLATIONS[geoLang]) {
+            state.currentLanguage = geoLang;
+            return;
+        }
+    }
+
     const browserLang = navigator.language || navigator.userLanguage;
-    const langCode = browserLang ? browserLang.split('-')[0] : "en";
+    const langCode = browserLang ? browserLang.split('-')[0] : "ar";
 
     if (TRANSLATIONS[langCode]) {
         state.currentLanguage = langCode;
         return;
     }
 
-    state.currentLanguage = "en";
+    state.currentLanguage = "ar";
 }
 
-function setLanguage(language) {
+function setLanguage(language, explicit = true) {
     if (!TRANSLATIONS[language]) return;
 
     state.currentLanguage = language;
-    try {
-        localStorage.setItem(CONFIG.LANGUAGE_KEY, language);
-    } catch (error) {}
+    if (explicit) {
+        try {
+            localStorage.setItem(CONFIG.LANGUAGE_KEY, language);
+        } catch (error) {}
+    }
 
     applyTranslations();
     closeLanguageDropdown();
@@ -1329,8 +1903,8 @@ function setupNavigation() {
                 recent: showRecentGames,
                 favorites: showFavorites,
                 random: playRandomGame,
-                leaderboard: () => showComingSoon(section),
-                achievements: () => showComingSoon(section)
+                leaderboard: showLeaderboard,
+                achievements: showAchievements
             };
 
             actions[section]?.();
@@ -1356,42 +1930,124 @@ function resetSectionState() {
     renderCategories();
 }
 
-function showPopularSection() {
-    resetSectionState();
-    state.isSearching = false;
-    if (DOM.newGamesSection) DOM.newGamesSection.style.display = "";
-    renderPopularGames();
-    document.getElementById("popularSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    /* WORKSTREAM B v2 — View All now opens the paginated full list
+       (54 cards per batch, infinite scroll), instead of re-rendering the
+       same 8 cards. Sidebar Popular / New use the same view. */
+    function openAllView(mode) {
+        resetSectionState();
+        state.isSearching = false;
+        state.view = mode === "new" ? "all-new" : "all-popular";
+        renderMain();
+        const section = document.getElementById("popularSection");
+        if (section && typeof section.scrollIntoView === "function") {
+            section.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+    }
+
+    function showPopularSection() {
+        openAllView("popular");
+    }
+
+    function showNewSection() {
+        openAllView("new");
+    }
+
+    function showRecentGames() {
+        resetSectionState();
+        state.isSearching = true;
+        state.view = "filtered";
+        const recent = [...state.allGames].reverse().slice(0, CONFIG.GAMES_PER_PAGE);
+        state.filteredGames = recent;
+        renderMain();
+        scrollToTop();
+    }
+
+/* =========================================================
+   REAL LEADERBOARD + ACHIEVEMENTS (replaces the old "coming soon").
+   Leaderboard of games = ranked by real play counts (backend total when
+   configured, this device's counts otherwise). Players board needs the
+   free backend (see backend/supabase-setup.md); without it the page says
+   so honestly instead of showing fake names.
+   ========================================================= */
+function leaderboardRowHTML(rank, game) {
+    const plays = getGamePlays(game.id);
+    const info = window.SFVX ? window.SFVX.getRating(game.id) : { avg: getGameRating(game.id), count: 0 };
+    const thumb = game.thumb || game.thumbnail || game.image || "";
+    const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : ("#" + rank);
+    return `
+        <div class="sfvx-lb-row" onclick="window.location.href='${CONFIG.GAME_PLAYER_URL}?id=${encodeURIComponent(game.id)}'">
+            <span class="sfvx-lb-rank">${medal}</span>
+            ${thumb ? `<img class="sfvx-lb-thumb" src="${escapeHTML(thumb)}" alt="" loading="lazy">` : `<span class="sfvx-lb-thumb">🎮</span>`}
+            <span class="sfvx-lb-title">${escapeHTML(game.title || "Untitled Game")}</span>
+            <span class="sfvx-lb-num">🔥 ${plays} ${state.currentLanguage === "ar" ? "لعب" : "plays"}</span>
+            <span class="sfvx-lb-num">${info.avg === null ? "—" : "★ " + info.avg.toFixed(1) + " (" + (info.count || 0) + ")"}</span>
+        </div>`;
 }
 
-function showNewSection() {
-    resetSectionState();
-    state.isSearching = false;
-    renderNewGames();
-    document.getElementById("newGamesSection")?.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-function showRecentGames() {
-    resetSectionState();
-    state.isSearching = true;
-    const recent = [...state.allGames].reverse().slice(0, CONFIG.GAMES_PER_PAGE);
-    state.filteredGames = recent;
-    renderGames(DOM.popularGrid, recent);
-    if (DOM.newGamesSection) DOM.newGamesSection.style.display = "none";
-    scrollToTop();
-}
-
-function showComingSoon(section) {
+function showLeaderboard() {
     if (!DOM.popularGrid) return;
-    const title = translate(section);
-    DOM.popularGrid.innerHTML = `
-        <div class="search-empty" style="grid-column:1/-1;">
-            <div class="empty-icon">🏆</div>
-            <h2>${escapeHTML(title)}</h2>
-            <p>SFV-X ${escapeHTML(title)} will be available soon.</p>
-        </div>
-    `;
+    state.isSearching = true;
     if (DOM.newGamesSection) DOM.newGamesSection.style.display = "none";
+    const ranked = [...state.allGames]
+        .sort((a, b) => getGamePlays(b.id) - getGamePlays(a.id))
+        .slice(0, 10);
+    const hasAnyPlay = ranked.some(g => getGamePlays(g.id) > 0);
+    const ar = state.currentLanguage === "ar";
+    let html = `<div style="grid-column:1/-1;">
+        <h2 style="margin:0 0 4px;">🏆 ${escapeHTML(translate("leaderboard"))}</h2>
+        <p style="color:var(--text-muted,#aaa);margin:0 0 16px;">${ar ? "ترتيب حقيقي حسب عدد مرات اللعب الفعلية." : "Ranked by real play counts."}</p>`;
+    if (!hasAnyPlay) {
+        html += `<div class="search-empty"><div class="empty-icon">🏆</div>
+            <h2>${ar ? "لا توجد بيانات بعد" : "No plays yet"}</h2>
+            <p>${ar ? "كن أول من يلعب — العداد يبدأ من أول لعبة تفتحها." : "Be the first to play — the count starts with the first game you open."}</p></div>`;
+    } else {
+        html += `<div class="sfvx-lb-list">` + ranked.filter(g => getGamePlays(g.id) > 0).map((g, i) => leaderboardRowHTML(i + 1, g)).join("") + `</div>`;
+    }
+    html += `<div id="sfvxPlayersBoard" style="margin-top:24px;"><h3 style="margin:0 0 8px;">👥 ${ar ? "أفضل اللاعبين" : "Top players"}</h3>
+        <p style="color:var(--text-muted,#aaa);margin:0;">${ar ? "جارٍ التحميل…" : "Loading…"}</p></div></div>`;
+    DOM.popularGrid.innerHTML = html;
+    scrollToTop();
+    if (window.SFVX) {
+        window.SFVX.getTopPlayers(10).then(rows => {
+            const box = document.getElementById("sfvxPlayersBoard");
+            if (!box) return;
+            if (rows === null) {
+                box.innerHTML = `<h3 style="margin:0 0 8px;">👥 ${ar ? "أفضل اللاعبين" : "Top players"}</h3>
+                    <p style="color:var(--text-muted,#aaa);margin:0;">${ar ? "تظهر قائمة اللاعبين بعد تفعيل الباكند المجاني (Supabase) — انظر backend/supabase-setup.md." : "The players board appears once the free backend (Supabase) is switched on — see backend/supabase-setup.md."}</p>`;
+                return;
+            }
+            if (!rows.length) {
+                box.innerHTML = `<h3 style="margin:0 0 8px;">👥 ${ar ? "أفضل اللاعبين" : "Top players"}</h3>
+                    <p style="color:var(--text-muted,#aaa);margin:0;">${ar ? "لا يوجد لاعبون مسجلون بعد — العب وقيّم لتتصدر القائمة." : "No players yet — play and rate to top the board."}</p>`;
+                return;
+            }
+            box.innerHTML = `<h3 style="margin:0 0 8px;">👥 ${ar ? "أفضل اللاعبين" : "Top players"}</h3><div class="sfvx-lb-list">` +
+                rows.map((r, i) => `<div class="sfvx-lb-row"><span class="sfvx-lb-rank">${i + 1}</span>
+                    <span class="sfvx-lb-title">${escapeHTML(r.display_name || (ar ? "زائر" : "Visitor"))}</span>
+                    <span class="sfvx-lb-num">🎮 ${Number(r.games_played) || 0} ${ar ? "لعبة" : "games"}</span>
+                    <span class="sfvx-lb-num">🔥 ${Number(r.total_plays) || 0} ${ar ? "لعب" : "plays"}</span>
+                    <span class="sfvx-lb-num">⭐ ${Number(r.ratings_given) || 0}</span></div>`).join("") + `</div>`;
+        });
+    }
+}
+
+function showAchievements() {
+    if (!DOM.popularGrid) return;
+    state.isSearching = true;
+    if (DOM.newGamesSection) DOM.newGamesSection.style.display = "none";
+    const ar = state.currentLanguage === "ar";
+    const list = window.SFVX ? window.SFVX.listAchievements() : [];
+    const unlocked = list.filter(a => a.unlocked).length;
+    DOM.popularGrid.innerHTML = `<div style="grid-column:1/-1;">
+        <h2 style="margin:0 0 4px;">🏅 ${escapeHTML(translate("achievements"))}</h2>
+        <p style="color:var(--text-muted,#aaa);margin:0 0 16px;">${ar ? "إنجازات حقيقية تُفتح من لعبك وتقييمك — " + unlocked + " من " + list.length : "Real achievements unlocked by playing and rating — " + unlocked + " of " + list.length}</p>
+        <div class="sfvx-ach-grid">` + list.map(a => `
+            <div class="sfvx-ach-card ${a.unlocked ? "unlocked" : "locked"}">
+                <div class="sfvx-ach-icon">${a.unlocked ? a.icon : "🔒"}</div>
+                <div class="sfvx-ach-name">${escapeHTML(ar ? a.ar : a.en)}</div>
+                <div class="sfvx-ach-desc">${escapeHTML(ar ? a.desc_ar : a.desc_en)}</div>
+                <div class="sfvx-ach-state">${a.unlocked ? (ar ? "✅ مفتوح" : "✅ Unlocked") : (ar ? "مقفل" : "Locked")}</div>
+            </div>`).join("") + `</div></div>`;
     scrollToTop();
 }
 
@@ -1399,25 +2055,30 @@ function showComingSoon(section) {
    22. RESET VIEW 
    --------------------------------------------------------- */ 
 
-function resetView(focusSearch = false) {
-    state.filteredGames = [...state.allGames];
-    state.currentCategory = "all";
-    state.searchQuery = "";
-    state.isSearching = false;
+    function resetView(focusSearch = false) {
+        state.filteredGames = [...state.allGames];
+        state.currentCategory = "all";
+        state.searchQuery = "";
+        state.isSearching = false;
+        state.view = "default";
 
-    if (DOM.searchInput) DOM.searchInput.value = "";
-    DOM.clearSearch?.classList.remove("visible");
-    if (DOM.searchEmpty) DOM.searchEmpty.hidden = true;
-    if (DOM.newGamesSection) DOM.newGamesSection.style.display = "";
+        if (searchDebounceTimer) {
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = null;
+        }
 
-    renderCategories();
-    renderPopularGames();
-    renderNewGames();
+        if (DOM.searchInput) DOM.searchInput.value = "";
+        DOM.clearSearch?.classList.remove("visible");
+        if (DOM.searchEmpty) DOM.searchEmpty.hidden = true;
+        if (DOM.newGamesSection) DOM.newGamesSection.style.display = "";
 
-    if (focusSearch && DOM.searchInput) {
-        DOM.searchInput.focus();
+        renderCategories();
+        renderMain();
+
+        if (focusSearch && DOM.searchInput) {
+            DOM.searchInput.focus();
+        }
     }
-}
 
 /* --------------------------------------------------------- 
    23. HERO 
@@ -1437,12 +2098,13 @@ function setupEventListeners() {
     if (DOM.searchForm) {
         DOM.searchForm.addEventListener("submit", event => {
             event.preventDefault();
+            if (searchDebounceTimer) { clearTimeout(searchDebounceTimer); searchDebounceTimer = null; }
             handleSearch(DOM.searchInput ? DOM.searchInput.value : "");
         });
     }
 
     if (DOM.searchInput) {
-        DOM.searchInput.addEventListener("input", event => handleSearch(event.target.value));
+        DOM.searchInput.addEventListener("input", event => debouncedHandleSearch(event.target.value));
         DOM.searchInput.addEventListener("keydown", event => {
             if (event.key === "Escape") clearSearch();
         });
@@ -1493,7 +2155,7 @@ function setupEventListeners() {
 
     DOM.heroRandomButton?.addEventListener("click", playRandomGame);
     DOM.randomGameLink?.addEventListener("click", event => { event.preventDefault(); playRandomGame(); });
-    DOM.profileButton?.addEventListener("click", () => console.log("SFV-X Profile clicked"));
+    DOM.profileButton?.addEventListener("click", openProfilePanel);
 
     document.querySelectorAll(".view-all-button").forEach(button => {
         button.addEventListener("click", () => {
@@ -1515,9 +2177,16 @@ function setupEventListeners() {
    --------------------------------------------------------- */ 
 
 // دالة تفاعل النجوم الحقيقية بالضغط
+// NOTE: the live site never exposed this to window, so the inline
+// onclick="handleStarClick(...)" on every star threw ReferenceError and
+// rating did nothing. Exposed below (window.handleStarClick = ...).
 function handleStarClick(gameId, score, element) {
-    // حفظ التقييم محلياً في الـ localStorage
-    rateGame(gameId, score);
+    // حفظ التقييم الحقيقي (محلياً + Supabase عند تفعيله)
+    const newly = rateGame(gameId, score) || [];
+    newly.forEach(id => {
+        const a = window.SFVX ? window.SFVX.achievementById(id) : null;
+        if (a) showToast("🏅 " + (state.currentLanguage === "ar" ? "إنجاز جديد: " + a.ar : "New achievement: " + a.en));
+    });
     
     // تحديث شكل النجوم بصرياً في نفس البطاقة فوراً وبشكل جذاب
     const starsList = element.parentElement;
@@ -1532,22 +2201,71 @@ function handleStarClick(gameId, score, element) {
         }
     });
 
-    // تحديث رقم التقييم المجاور مباشرة
+    // تحديث رقم التقييم المجاور مباشرة (المتوسط الحقيقي + عدد المقيّمين)
     const container = starsList.closest('.game-rating-stars-container');
     const ratingNum = container.querySelector(`[class^="rating-number-"]`);
     if (ratingNum) {
-        ratingNum.textContent = `(${score.toFixed(1)})`;
+        const info = window.SFVX ? window.SFVX.getRating(gameId) : { avg: score, count: 1 };
+        ratingNum.textContent = info.avg === null ? "(—)" : `(${info.avg.toFixed(1)} · ${info.count})`;
     }
 }
+// Expose to window: the card HTML calls handleStarClick() from an inline
+// onclick attribute, which can only see globals.
+window.handleStarClick = handleStarClick;
+
+// Test hook (no UI effect): lets the jsdom harness call the search,
+// batching and ranking helpers directly. Harmless in production.
+window.__SFVX_TEST__ = {
+    fuzzySearch, levenshteinDistance, getCategories, categoryLabel,
+    getRankingScore, getAddedDateForGame, sortedPopularList, sortedNewList,
+    openAllView, appendNextBatch, renderMain, handleSearch, applyFilters,
+    resetView, state, CONFIG
+};
+window.SFVXPlayGame = playGame;
 async function init() {
     loadTheme();
     loadLanguage();
     loadFavorites();
     applyTranslations();
+
+    // IP-based language detection (async, ~3 s timeout, silent fail).
+    // Applies only when there is no explicit user choice; the result
+    // is cached 7 days by sfvx-geo.js and is NOT saved as a user pick.
+    if (window.SFVXGeo) {
+        try {
+            window.SFVXGeo.detectAsync((geoLang) => {
+                if (geoLang && geoLang !== state.currentLanguage) {
+                    setLanguage(geoLang, false);
+                }
+            });
+        } catch (e) { /* geo is best-effort only — never break init() */ }
+    }
     setupNavigation();
     setupEventListeners();
+    if (window.SFVX) {
+        try { await window.SFVX.init(); } catch (e) {}
+        updateProfileButton();
+    }
+    injectSFVXStyles();
+    const rankingPromise = loadPopularityRanking();
     await loadGames();
+    // Ranking file is optional: if it arrived, re-render so Most Popular /
+    // New Games use it; if it 404'd, the lists above already used the
+    // overnight fallback order and nothing changes.
+    if (await rankingPromise) {
+        renderCategories();
+        if (state.gamesLoaded) renderMain();
+    }
     applyTranslations();
+    // Pull shared backend totals (if Supabase is configured) and re-render
+    // the visible cards so the numbers are the real site-wide ones.
+    if (window.SFVX) {
+        try {
+            const ok = await refreshVisibleStats();
+            if (ok) { renderPopularGames(); renderNewGames(); }
+        } catch (e) {}
+    }
+    renderHouseAd();
 
     console.log("======================================");
     console.log("SFV-X GAMES ENGINE v2.0.1");
@@ -1556,6 +2274,204 @@ async function init() {
     console.log(`Theme: ${state.theme}`);
     console.log("Engine initialized successfully.");
     console.log("======================================");
+}
+
+/* =========================================================
+   SFVX — NEW HELPERS (profile panel, toast, house ads, backend refresh)
+   ========================================================= */
+
+function refreshVisibleStats() {
+    if (!window.SFVX) return Promise.resolve(false);
+    const ids = [];
+    document.querySelectorAll(".game-card[data-id]").forEach(card => {
+        if (ids.indexOf(card.dataset.id) === -1) ids.push(card.dataset.id);
+    });
+    return window.SFVX.refreshStats(ids);
+}
+
+/* Injected styles for the new SFVX blocks (leaderboard, achievements,
+   profile modal, toast, house ad). Uses the site's own CSS variables with
+   dark fallbacks, so no games.css edit is needed. */
+function injectSFVXStyles() {
+    if (document.getElementById("sfvxStyles")) return;
+    const style = document.createElement("style");
+    style.id = "sfvxStyles";
+    style.textContent = `
+.sfvx-lb-list{display:flex;flex-direction:column;gap:8px}
+.sfvx-lb-row{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:12px;background:var(--bg-card,rgba(255,255,255,.04));cursor:pointer}
+.sfvx-lb-row:hover{border-color:#7c3cff}
+.sfvx-lb-rank{font-size:20px;min-width:34px;text-align:center}
+.sfvx-lb-thumb{width:56px;height:42px;object-fit:cover;border-radius:8px;background:#222}
+.sfvx-lb-title{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sfvx-lb-num{font-size:13px;color:var(--text-muted,#aaa);white-space:nowrap}
+.sfvx-ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.sfvx-ach-card{padding:14px;border:1px solid var(--border,rgba(255,255,255,.12));border-radius:12px;background:var(--bg-card,rgba(255,255,255,.04));text-align:center}
+.sfvx-ach-card.locked{opacity:.55}
+.sfvx-ach-card.unlocked{border-color:#7c3cff}
+.sfvx-ach-icon{font-size:28px}
+.sfvx-ach-name{font-weight:700;margin-top:6px}
+.sfvx-ach-desc{font-size:12px;color:var(--text-muted,#aaa);margin-top:4px}
+.sfvx-ach-state{font-size:12px;margin-top:8px}
+.sfvx-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding:20px;overflow:auto}
+.sfvx-modal{position:relative;width:100%;max-width:520px;background:var(--bg-card,#1a1a22);color:var(--text,#fff);border:1px solid var(--border,rgba(255,255,255,.15));border-radius:16px;padding:20px;margin-top:4vh}
+.sfvx-modal-close{position:absolute;top:10px;inset-inline-end:10px;background:none;border:none;color:inherit;font-size:18px;cursor:pointer}
+.sfvx-profile-avatars{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.sfvx-avatar{font-size:26px;background:rgba(255,255,255,.06);border:2px solid transparent;border-radius:12px;padding:6px 10px;cursor:pointer}
+.sfvx-avatar.active{border-color:#7c3cff}
+.sfvx-field-label{display:block;font-size:13px;color:var(--text-muted,#aaa);margin:10px 0 4px}
+.sfvx-input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid var(--border,rgba(255,255,255,.2));background:rgba(0,0,0,.25);color:inherit}
+.sfvx-stats-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:16px;text-align:center}
+.sfvx-stats-grid div{background:rgba(255,255,255,.05);border-radius:10px;padding:10px 4px}
+.sfvx-stats-grid strong{display:block;font-size:18px}
+.sfvx-stats-grid span{font-size:11px;color:var(--text-muted,#aaa)}
+.sfvx-ach-list{display:flex;flex-wrap:wrap;gap:6px}
+.sfvx-ach-chip{font-size:12px;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.06)}
+.sfvx-ach-chip.locked{opacity:.55}
+.sfvx-recent-list{display:flex;flex-direction:column;gap:6px}
+.sfvx-recent-row{display:flex;align-items:center;gap:10px;padding:6px;border-radius:10px;cursor:pointer}
+.sfvx-recent-row:hover{background:rgba(255,255,255,.06)}
+.sfvx-recent-row img{width:48px;height:36px;object-fit:cover;border-radius:6px}
+.sfvx-recent-row span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sfvx-note{font-size:12px;color:var(--text-muted,#aaa);margin-top:14px}
+.sfvx-toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:#7c3cff;color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;z-index:10000;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:90vw;text-align:center}
+.sfvx-toast.show{opacity:1;transform:translate(-50%,0)}
+.sfvx-house-ad{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px}
+.sfvx-house-ad img{width:84px;height:56px;object-fit:cover;border-radius:8px}
+.sfvx-house-ad-icon{font-size:32px}
+.sfvx-house-ad-text{flex:1;display:flex;flex-direction:column;gap:2px;text-align:start;min-width:0}
+.sfvx-house-ad-text strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sfvx-house-ad-text span{font-size:12px;color:var(--text-muted,#aaa)}
+.sfvx-house-ad-btn{background:#7c3cff;color:#fff;border:none;border-radius:999px;padding:10px 16px;font-weight:700;cursor:pointer;white-space:nowrap}
+`;
+    document.head.appendChild(style);
+}
+
+function showToast(message) {
+    let box = document.getElementById("sfvxToast");
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "sfvxToast";
+        box.className = "sfvx-toast";
+        document.body.appendChild(box);
+    }
+    box.textContent = message;
+    box.classList.add("show");
+    clearTimeout(box._t);
+    box._t = setTimeout(() => box.classList.remove("show"), 3500);
+}
+
+function updateProfileButton() {
+    if (!DOM.profileButton || !window.SFVX) return;
+    const profile = window.SFVX.getProfile();
+    const nameEl = DOM.profileButton.querySelector(".profile-name");
+    const avatarEl = DOM.profileButton.querySelector(".profile-avatar");
+    if (nameEl) nameEl.textContent = profile.name || translate("profile");
+    if (avatarEl) avatarEl.textContent = profile.avatar || "👤";
+}
+
+function openProfilePanel() {
+    if (!window.SFVX) return;
+    closeProfilePanel();
+    const ar = state.currentLanguage === "ar";
+    const profile = window.SFVX.getProfile();
+    const stats = window.SFVX.getProfileStats();
+    const achievements = window.SFVX.listAchievements();
+    const played = window.SFVX.getPlayedGames();
+    const recent = Object.keys(played)
+        .map(id => ({ id, ...played[id] }))
+        .sort((a, b) => (b.lastPlayed || 0) - (a.lastPlayed || 0))
+        .slice(0, 5);
+
+    const overlay = document.createElement("div");
+    overlay.id = "sfvxProfileOverlay";
+    overlay.className = "sfvx-overlay";
+    overlay.innerHTML = `
+        <div class="sfvx-modal" role="dialog" aria-label="${ar ? "ملفي" : "My profile"}">
+            <button class="sfvx-modal-close" type="button" aria-label="✕">✕</button>
+            <h2>${ar ? "👤 ملفي" : "👤 My profile"}</h2>
+            <div class="sfvx-profile-avatars">
+                ${window.SFVX.AVATARS.map(a => `<button type="button" class="sfvx-avatar ${a === profile.avatar ? "active" : ""}" data-avatar="${a}">${a}</button>`).join("")}
+            </div>
+            <label class="sfvx-field-label">${ar ? "اسمك (يظهر في لوحة المتصدرين)" : "Your name (shown on the leaderboard)"}</label>
+            <input id="sfvxProfileName" class="sfvx-input" type="text" maxlength="30"
+                value="${escapeHTML(profile.name)}" placeholder="${ar ? "اكتب اسمك…" : "Type your name…"}">
+            <button id="sfvxProfileSave" class="primary-button" type="button" style="width:100%;margin-top:10px;">${ar ? "حفظ" : "Save"}</button>
+            <div class="sfvx-stats-grid">
+                <div><strong>${stats.gamesPlayed}</strong><span>${ar ? "لعبة لعبتها" : "games played"}</span></div>
+                <div><strong>${stats.totalPlays}</strong><span>${ar ? "مرة لعب" : "total plays"}</span></div>
+                <div><strong>${stats.ratingsGiven}</strong><span>${ar ? "تقييم" : "ratings"}</span></div>
+                <div><strong>${stats.favoritesCount}</strong><span>${ar ? "مفضلة" : "favorites"}</span></div>
+                <div><strong>${stats.achievementsUnlocked}/${stats.achievementsTotal}</strong><span>${ar ? "إنجاز" : "achievements"}</span></div>
+            </div>
+            <h3 style="margin:14px 0 6px;">🏅 ${ar ? "إنجازاتي" : "My achievements"}</h3>
+            <div class="sfvx-ach-list">${achievements.map(a => `<span class="sfvx-ach-chip ${a.unlocked ? "unlocked" : "locked"}" title="${escapeHTML(ar ? a.desc_ar : a.desc_en)}">${a.unlocked ? a.icon : "🔒"} ${escapeHTML(ar ? a.ar : a.en)}</span>`).join("")}</div>
+            ${recent.length ? `<h3 style="margin:14px 0 6px;">🕐 ${ar ? "آخر ما لعبت" : "Recently played"}</h3>
+            <div class="sfvx-recent-list">` + recent.map(g => `
+                <div class="sfvx-recent-row" onclick="document.getElementById('sfvxProfileOverlay')?.remove(); window.SFVXPlayGame && window.SFVXPlayGame('${escapeHTML(g.id)}')">
+                    ${g.thumb ? `<img src="${escapeHTML(g.thumb)}" alt="" loading="lazy">` : `<span>🎮</span>`}
+                    <span>${escapeHTML(g.title || g.id)}</span>
+                    <span>🔥 ${g.plays || 0}</span>
+                </div>`).join("") + `</div>` : ""}
+            <p class="sfvx-note">${ar ? "كل الأرقام هنا حقيقية ومن نشاطك على هذا الجهاز (وتُجمع مع باقي الزوار بعد تفعيل الباكند المجاني)." : "All numbers here are real, from your activity on this device (shared across visitors once the free backend is on)."}</p>
+        </div>`;
+    document.body.appendChild(overlay);
+    overlay.addEventListener("click", event => { if (event.target === overlay) closeProfilePanel(); });
+    overlay.querySelector(".sfvx-modal-close").addEventListener("click", closeProfilePanel);
+    let chosenAvatar = profile.avatar;
+    overlay.querySelectorAll(".sfvx-avatar").forEach(btn => {
+        btn.addEventListener("click", () => {
+            overlay.querySelectorAll(".sfvx-avatar").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            chosenAvatar = btn.dataset.avatar;
+        });
+    });
+    overlay.querySelector("#sfvxProfileSave").addEventListener("click", () => {
+        const name = overlay.querySelector("#sfvxProfileName").value;
+        window.SFVX.saveProfile(name, chosenAvatar);
+        updateProfileButton();
+        showToast(ar ? "✅ تم حفظ ملفك" : "✅ Profile saved");
+        closeProfilePanel();
+    });
+    document.addEventListener("keydown", function esc(event) {
+        if (event.key === "Escape") { closeProfilePanel(); document.removeEventListener("keydown", esc); }
+    });
+}
+
+function closeProfilePanel() {
+    document.getElementById("sfvxProfileOverlay")?.remove();
+}
+
+/* House ads: rotates the site's OWN games in the AD SPACE slot.
+   No third-party ad code, no fake "reserved" text. */
+let houseAdTimer = null;
+function renderHouseAd() {
+    const slot = document.getElementById("houseAdSlot") || document.querySelector(".ad-banner-space");
+    if (!slot || !state.allGames.length) return;
+    const ar = state.currentLanguage === "ar";
+    const pool = [...state.allGames].sort((a, b) => getGamePlays(b.id) - getGamePlays(a.id)).slice(0, 20);
+    let index = -1;
+    const show = () => {
+        index = (index + 1) % pool.length;
+        const game = pool[index];
+        if (!game) return;
+        const thumb = game.thumb || game.thumbnail || game.image || "";
+        slot.innerHTML = `
+            <div class="sfvx-house-ad">
+                ${thumb ? `<img src="${escapeHTML(thumb)}" alt="" loading="lazy">` : `<span class="sfvx-house-ad-icon">🎮</span>`}
+                <div class="sfvx-house-ad-text">
+                    <strong>${ar ? "جرّب من ألعابنا:" : "Try one of our games:"} ${escapeHTML(game.title || "")}</strong>
+                    <span>${escapeHTML(game.category || "")} · 🔥 ${getGamePlays(game.id)} ${ar ? "لعب" : "plays"}</span>
+                </div>
+                <button type="button" class="sfvx-house-ad-btn" data-id="${escapeHTML(game.id)}">${ar ? "العب الآن ▶" : "Play now ▶"}</button>
+            </div>`;
+        slot.querySelector(".sfvx-house-ad-btn")?.addEventListener("click", event => {
+            event.stopPropagation();
+            playGame(event.currentTarget.dataset.id);
+        });
+    };
+    show();
+    if (houseAdTimer) clearInterval(houseAdTimer);
+    houseAdTimer = setInterval(show, 12000);
 }
 
 /* =========================================================
