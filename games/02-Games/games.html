@@ -5,8 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#050507">
     <meta name="description" content="SFV-X Games - The ultimate gaming platform with hundreds of free online games">
-    
-    <title>SFV-X Games | Ultimate Gaming Platform</title>
+
+        <title>SFV-X Games | Ultimate Gaming Platform</title>
+    <link rel="icon" type="image/svg+xml" href="../../favicon.svg">
     
     <!-- Preconnect & DNS Prefetch for Performance -->
     <link rel="preconnect" href="https://img.gamemonetize.com" crossorigin>
@@ -255,8 +256,8 @@
                 <!-- =========================================================
                      AD SPACE
                      ========================================================= -->
-                <div class="ad-banner-space" style="width: 100%; min-height: 90px; background: var(--bg-card); border: 1px dashed var(--border); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; margin-bottom: 32px; color: var(--text-muted); font-size: 10px; font-weight: 700; letter-spacing: 1px;">
-                    <span>AD SPACE (Reserved for Future Ads)</span>
+                <div class="ad-banner-space" id="houseAdSlot" style="width: 100%; min-height: 90px; background: var(--bg-card); border: 1px dashed var(--border); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; margin-bottom: 32px; color: var(--text-muted); font-size: 10px; font-weight: 700; letter-spacing: 1px;">
+                    <span>🎮 اقتراحات SFV-X — جارٍ التحميل…</span>
                 </div>
 
                 <!-- =========================================================
@@ -306,6 +307,10 @@
                             <span data-i18n="viewAll">View All</span>
                             <span>→</span>
                         </button>
+                    </div>
+                    <div id="searchResultsBar" class="sfvx-results-bar" style="display:none;">
+                        <button type="button" id="backToBrowseBtn" class="sfvx-back-btn">← Back to all games</button>
+                        <span id="searchResultsText" role="status" aria-live="polite"></span>
                     </div>
                     <div class="games-grid" id="popularGamesGrid">
                         <div class="loading-skeleton" id="popularSkeleton">
@@ -375,6 +380,8 @@
     <!-- =========================================================
          JAVASCRIPT (Deferred to prevent render-blocking)
          ========================================================= -->
+    <script src="sfvx-data.js" defer></script>
+    <script src="sfvx-geo.js" defer></script>
     <script src="games.js" defer></script>
 
 </body>
