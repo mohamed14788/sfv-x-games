@@ -25,6 +25,10 @@ const CONFIG = {
     GAMES_PAGE_URL:
         "../02-Games/games.html",
 
+    // مهلة انتظار تحميل الـ iframe قبل عرض واجهة الخطأ (بالمللي ثانية)
+    FRAME_LOAD_TIMEOUT_MS:
+        18000,
+
     AD_CONFIG: {
         // DISABLED 2026-11-28 by owner decision: the widthwidowzoology.com
         // ad network served porn/gambling ads before. Code below
@@ -211,6 +215,12 @@ const TRANSLATIONS = {
 
         loadError: "Failed to load data",
 
+        frameLoadErrorTitle: "Game didn't load",
+
+        frameLoadErrorMessage: "The game took too long to load or couldn't be reached. Check your connection and try again.",
+
+        frameRetry: "↻ Try again",
+
         noFavorites: "No favorites yet",
 
         profile: "Profile"
@@ -385,6 +395,12 @@ const TRANSLATIONS = {
         errorTitle: "خطأ",
 
         loadError: "فشل تحميل البيانات",
+
+        frameLoadErrorTitle: "اللعبة لم تُحمَّل",
+
+        frameLoadErrorMessage: "اللعبة تأخرت في التحميل أو تعذّر الوصول إليها. تأكد من اتصالك بالإنترنت وحاول مرة أخرى.",
+
+        frameRetry: "↻ حاول مرة أخرى",
 
         noFavorites: "لا توجد مفضلات بعد",
 
@@ -1795,6 +1811,12 @@ let currentGame = null;
 
 let isFavorite = false;
 
+// مراقبة تحميل الـ iframe (إصلاح الإطار الأسود — 2026-11-28)
+let frameLoadTimer = null;   // مؤقّت مهلة التحميل، null عند عدم وجود تحميل جارٍ
+let frameHasLoaded = false;  // true بعد أول حدث load ناجح للـ iframe الحالي
+let frameErrorShown = false; // true أثناء عرض واجهة خطأ الإطار
+let frameCurrentUrl = "";    // رابط اللعبة الحالي لإعادة المحاولة
+
 
 /* =========================================================
    6. INITIALIZATION
@@ -2028,6 +2050,12 @@ function loadGame(
 
     showLoading();
 
+    // إعادة ضبط مراقبة الإطار مع كل فتح لعبة
+    clearFrameLoadTimer();
+    frameHasLoaded = false;
+    frameErrorShown = false;
+    frameCurrentUrl = "";
+
     const normalizedId =
         String(
             gameId
@@ -2103,7 +2131,13 @@ function loadGame(
         } catch (e) {}
     }
 
-    showContent();
+    // إصلاح الإطار الأسود — لا نخفي شاشة التحميل هنا بعد الآن.
+    // showContent() يُستدعى الآن من معالج load الخاص بالـ iframe
+    // (في createGameFrame)، أو من showFrameError() عند انتهاء المهلة،
+    // أو من هنا فقط عندما لا يوجد رابط لعبة أصلًا (showGamePlaceholder).
+    if (!game.url || String(game.url).trim() === "") {
+        showContent();
+    }
 }
 
 
@@ -2377,6 +2411,39 @@ function createGameFrame(
                 "SFV-X Game iframe loaded:",
                 url
             );
+
+            // نجاح التحميل: أوقف مهلة الانتظار وأظهر المحتوى.
+            // ملاحظة صادقة: لا يمكن التأكد أن ما تحمّل هو اللعبة نفسها
+            // وليس صفحة خطأ من GameMonetize، لأن محتوى الـ iframe
+            // cross-origin ولا يمكن قراءته من هذه الصفحة — حدث load
+            // يُطلق أيضًا عند تحميل صفحة خطأ داخل الإطار. إن ظهر إطار
+            // أسود/فارغ بعد اختفاء التحميل، فالسبب غالبًا من طرف
+            // GameMonetize لهذه اللعبة بالذات، وزر إعادة المحاولة
+            // والتحقق الحي لكل لعبة هما الحل.
+            clearFrameLoadTimer();
+
+            frameHasLoaded = true;
+
+            // تحميل متأخر وصل بعد عرض رسالة الخطأ: أزل الرسالة
+            // وأظهر الـ iframe بدلًا منها.
+            if (frameErrorShown) {
+
+                const box =
+                    document.getElementById(
+                        "frameErrorBox"
+                    );
+
+                if (box) {
+
+                    box.remove();
+                }
+
+                frameErrorShown = false;
+
+                iframe.style.display = "";
+            }
+
+            showContent();
         }
     );
 
@@ -2389,6 +2456,12 @@ function createGameFrame(
                 "Game iframe failed to load:",
                 url
             );
+
+            // نادرًا ما يُطلق الـ iframe حدث error لأخطاء HTTP داخل
+            // الإطار، لكن إن أُطلق فأظهر واجهة الخطأ فورًا.
+            clearFrameLoadTimer();
+
+            showFrameError();
         }
     );
 
@@ -2401,6 +2474,189 @@ function createGameFrame(
     console.log(
         "SFV-X Game iframe created:",
         url
+    );
+
+    frameCurrentUrl = url;
+
+    // ابدأ مهلة التحميل: إن لم يُطلق الـ iframe حدث load خلال
+    // CONFIG.FRAME_LOAD_TIMEOUT_MS، تظهر واجهة الخطأ مع زر إعادة المحاولة.
+    startFrameLoadTimer();
+}
+
+
+/* =========================================================
+   14b. FRAME LOAD WATCHDOG (إصلاح الإطار الأسود)
+   ========================================================= */
+
+function startFrameLoadTimer() {
+
+    clearFrameLoadTimer();
+
+    frameHasLoaded = false;
+
+    frameErrorShown = false;
+
+    frameLoadTimer = setTimeout(
+
+        function () {
+
+            frameLoadTimer = null;
+
+            if (!frameHasLoaded) {
+
+                showFrameError();
+            }
+        },
+
+        CONFIG.FRAME_LOAD_TIMEOUT_MS || 18000
+    );
+}
+
+
+function clearFrameLoadTimer() {
+
+    if (frameLoadTimer !== null) {
+
+        clearTimeout(frameLoadTimer);
+
+        frameLoadTimer = null;
+    }
+}
+
+
+function showFrameError() {
+
+    // إن تحمّل الإطار فعلًا أو كانت الرسالة ظاهرة أصلًا، لا تفعل شيئًا
+    if (frameHasLoaded || frameErrorShown) {
+
+        return;
+    }
+
+    frameErrorShown = true;
+
+    clearFrameLoadTimer();
+
+    console.error(
+        "SFV-X Game iframe failed/timed out:",
+        frameCurrentUrl
+    );
+
+    const iframe =
+        document.getElementById(
+            "gameIframe"
+        );
+
+    if (iframe) {
+
+        iframe.style.display = "none";
+    }
+
+    if (!elements.gameFrameContainer) {
+
+        showError(
+            t("frameLoadErrorMessage")
+        );
+
+        return;
+    }
+
+    const oldBox =
+        document.getElementById(
+            "frameErrorBox"
+        );
+
+    if (oldBox) {
+
+        oldBox.remove();
+    }
+
+    // واجهة الخطأ تستخدم الأنماط الموجودة أصلًا .player-frame-error
+    // (strong للعنوان + p للرسالة) و .player-primary-button لزر المحاولة
+    const box =
+        document.createElement("div");
+
+    box.className = "player-frame-error";
+
+    box.id = "frameErrorBox";
+
+    const inner =
+        document.createElement("div");
+
+    const title =
+        document.createElement("strong");
+
+    title.textContent =
+        t("frameLoadErrorTitle");
+
+    const message =
+        document.createElement("p");
+
+    message.textContent =
+        t("frameLoadErrorMessage");
+
+    const retryButton =
+        document.createElement("button");
+
+    retryButton.type = "button";
+
+    retryButton.className = "player-primary-button";
+
+    retryButton.id = "frameRetryButton";
+
+    retryButton.style.marginTop = "18px";
+
+    retryButton.textContent =
+        t("frameRetry");
+
+    retryButton.addEventListener(
+        "click",
+        retryGameFrame
+    );
+
+    inner.appendChild(title);
+
+    inner.appendChild(message);
+
+    inner.appendChild(retryButton);
+
+    box.appendChild(inner);
+
+    elements.gameFrameContainer.appendChild(box);
+
+    // أظهر المحتوى حتى يرى المستخدم رسالة الخطأ وزر إعادة المحاولة
+    // (شاشة التحميل كانت ما زالت ظاهرة حتى هذه اللحظة)
+    showContent();
+}
+
+
+function retryGameFrame() {
+
+    if (
+        !currentGame ||
+        !currentGame.url ||
+        String(currentGame.url).trim() === ""
+    ) {
+
+        showGamePlaceholder();
+
+        showContent();
+
+        return;
+    }
+
+    // إعادة المحاولة تعيد بناء الـ iframe فقط — لا تمرّ من loadGame،
+    // فخطاف عدّ اللعب (SFVX.notePlayerOpen) لا يُستدعى مرة أخرى.
+    frameErrorShown = false;
+
+    frameHasLoaded = false;
+
+    clearFrameLoadTimer();
+
+    // أعد شاشة التحميل حتى يطلق الـ iframe الجديد حدث load
+    showLoading();
+
+    createGameFrame(
+        String(currentGame.url).trim()
     );
 }
 
