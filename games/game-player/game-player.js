@@ -26,7 +26,10 @@ const CONFIG = {
         "../02-Games/games.html",
 
     AD_CONFIG: {
-        enabled: true, // تفعيل أو إيقاف حاوية الإعلانات
+        // DISABLED 2026-11-28 by owner decision: the widthwidowzoology.com
+        // ad network served porn/gambling ads before. Code below
+        // (initGameAds) is untouched — set this back to true to re-enable.
+        enabled: false, // إيقاف الإعلانات الخارجية — الكود باقٍ وقابل للرجوع
         bannerSlotId: "sfvx-ad-slot"
     }
 
@@ -2088,6 +2091,17 @@ function loadGame(
 
     // تفعيل مساحة الإعلانات عند تحميل اللعبة
     initGameAds();
+
+    // عدّ هذه اللعبة مرة واحدة (SFVX يمنع العدّ المزدوج مع صفحة الألعاب)
+    if (window.SFVX && window.SFVX.notePlayerOpen) {
+        try {
+            window.SFVX.notePlayerOpen(game && game.id, game ? {
+                title: game.title,
+                thumb: game.thumb || game.thumbnail || game.image || "",
+                category: game.category || ""
+            } : null);
+        } catch (e) {}
+    }
 
     showContent();
 }
