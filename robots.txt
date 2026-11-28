@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mohamed14788.github.io/sfv-x-games/sitemap.xml

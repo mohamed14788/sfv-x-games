@@ -1,32 +1,42 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 
-
-  <!-- الصفحة الرئيسية -->
+  <!-- الصفحة الرئيسية (redirect إلى 01-Entry) -->
   <url>
     <loc>https://mohamed14788.github.io/sfv-x-games/</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.9</priority>
-  </url>
-
-  
-  <!-- واجهة الدخول الأساسية -->
-  <url>
-    <loc>https://mohamed14788.github.io/sfv-x-games/games/01-Entry/games-entry.html</loc>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
 
-  <!-- صفحة الألعاب -->
+  <!-- واجهة الدخول الأساسية -->
   <url>
-    <loc>https://mohamed14788.github.io/sfv-x-games/games/games.html</loc>
+    <loc>https://mohamed14788.github.io/sfv-x-games/games/01-Entry/games-entry.html</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <!-- صفحة الألعاب — FIXED: كان /games/games.html (رابط ميت) -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/games/02-Games/games.html</loc>
+    <lastmod>2026-11-28</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <!-- صفحة الفيديوهات — NEW: لم تكن موجودة في الخريطة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/games/03-Videos/videos.html</loc>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
 
-  <!-- صفحة تشغيل اللعبة -->
+  <!-- صفحة تشغيل اللعبة — FIXED: كان /games/game-player.html (رابط ميت) -->
   <url>
-    <loc>https://mohamed14788.github.io/sfv-x-games/games/game-player.html</loc>
+    <loc>https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html</loc>
+    <lastmod>2026-11-28</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
