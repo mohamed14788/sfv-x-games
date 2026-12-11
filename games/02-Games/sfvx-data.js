@@ -202,8 +202,7 @@
         if (backendOn()) {
             rpc("increment_play", {
                 p_game_id: id,
-                p_visitor_id: getVisitorId(),
-                p_title: played[id].title || null
+                p_visitor_id: getVisitorId()
             });
         }
         return checkAchievements();
@@ -242,7 +241,7 @@
             rpc("submit_rating", {
                 p_game_id: id,
                 p_visitor_id: getVisitorId(),
-                p_score: score
+                p_rating: score
             }).then(function () { refreshStats([id]); });
         }
         return checkAchievements();
