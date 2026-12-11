@@ -31,7 +31,7 @@
     /* ==================== ★ CONFIG — EDIT ONLY THIS BLOCK ★ ==================== */
     var CONFIG = {
         SUPABASE_URL: "https://szncvwvhrskfrbuclajw.supabase.co",
-        SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6bmN2d3ZocnNrZnJidWNsYWp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMjE0NjUsImV4cCI6MjExMjU5Nzc2NX0.MTPYnYNGAZ8v1gesXPnmAZt7TS86H4MHzrw0JmLNcYo"
+        SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN6bmN2d3ZocnNrZnJidWNsYWp3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwMjE0NjUsImV4cCI6MjExMjU5NzQ2NX0.MTPYnYNGAZ8v1gesXPnmAZt7TS86H4MHzrw0JmLNcYo"
     };
     /* ==================== end of config — nothing below needs editing ==================== */
 
