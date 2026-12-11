@@ -95,7 +95,6 @@ document.addEventListener("DOMContentLoaded", () => {
         SEARCH_FUZZY_MIN: 0.65,
         RANKING_FILE: "popularity-ranking.json",
         POPULAR_COUNT: 8, 
-        NEW_COUNT: 8, 
 
         STORAGE_KEY: "sfvx_games_data", 
         THEME_KEY: "sfvx_theme", 
@@ -1710,10 +1709,6 @@ function updateStats() {
         DOM.categoriesCount.textContent = categories.size;
     }
 
-    if (DOM.newGamesCount) {
-        DOM.newGamesCount.textContent = Math.min(CONFIG.NEW_COUNT, state.allGames.length);
-    }
-}
 
 /* --------------------------------------------------------- 
    17. LANGUAGE STATE 
