@@ -1708,6 +1708,7 @@ function updateStats() {
         const categories = new Set(state.allGames.map(game => game.category).filter(Boolean));
         DOM.categoriesCount.textContent = categories.size;
     }
+}
 
 
 /* --------------------------------------------------------- 
