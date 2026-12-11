@@ -1233,7 +1233,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function renderNewGames() {
-        renderGames(DOM.newGrid, sortedNewList().slice(0, CONFIG.NEW_COUNT));
+        renderGames(DOM.newGrid, sortedNewList().slice(0, 8));
     }
 
     /* ---------------------------------------------------------
