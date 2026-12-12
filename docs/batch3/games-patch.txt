@@ -1,0 +1,406 @@
+# باتش صفحة الألعاب — الدفعة التالتة (games.html + games.js)
+
+الملف ده باتش نصي بس — مفيش حاجة اتطبقت على الموقع. كل قطعة فيه ليها
+مكانها بالظبط في الملف الأصلي، وكل سطر قديم مكتوب زي ما هو في الكود الحي
+عشان التطبيق يبقى نسخ ولصق ومراجعة سطر بسطر.
+
+الملفات المستهدفة (من المستودع الحي، زي ما اتقرت النهاردة):
+- `games/02-Games/games.html`
+- `games/02-Games/games.js`
+- ملف جديد: `games/02-Games/sfvx-picks.json` (موجود مع الدفعة دي)
+
+قاعدة ذهبية: أي مفتاح ترجمة جديد يتضاف للعربي والإنجليزي بس.
+دالة `translate()` في `games.js` بترجع الإنجليزي تلقائيًا لأي لغة تانية
+مش موجود فيها المفتاح — فباقي اللغات السبع مش هتتكسر.
+
+---
+
+## أولًا: صف «اختيارات SFV-X» — ملف الاختيارات + قسم جديد
+
+### أ) ارفع الملف
+ارفع `sfvx-picks.json` جنب `popularity-ranking.json` في `games/02-Games/`.
+
+### ب) في `games.html` — أضف القسم ده بعد قسم الإعلانات (`houseAdSlot`) وقبل قسم «الأكثر لعبًا» (`popularSection`)
+
+```html
+<!-- SFV-X PICKS (Batch 3) — hand-picked, NOT ranked by plays -->
+<section class="games-section" id="picksSection">
+    <div class="section-header">
+        <div>
+            <span class="section-kicker">✦ SFV-X PICKS</span>
+            <h2 data-i18n="sfvxPicks">اختيارات SFV-X</h2>
+            <p style="color:var(--text-muted,#aaa);margin:4px 0 0;font-size:13px;"
+               data-i18n="sfvxPicksNote">ألعاب اخترناها بإيد — مش ترتيب حسب عدد اللعب</p>
+        </div>
+    </div>
+    <div class="games-grid" id="picksGamesGrid">
+        <div class="loading-skeleton"><div class="skeleton-card"></div></div>
+    </div>
+</section>
+```
+
+### ج) في `games.js` — بعد ثابت `RANKING_FILE` في `CONFIG` (حوالي السطر ستة وتسعين)، أضف:
+
+```js
+PICKS_FILE: "sfvx-picks.json",
+PICKS_COUNT: 12,
+```
+
+### د) في `games.js` — بعد دالة `loadPopularityRanking()`، أضف دالتي تحميل وعرض الاختيارات:
+
+```js
+/* Batch 3 — SFV-X PICKS. Optional file like the ranking file:
+   fetch failure / 404 / bad JSON fails silently and the section
+   simply stays hidden. Picks are editorial (hand-picked), never
+   labelled "most played". */
+async function loadPicks() {
+    try {
+        const response = await fetch(CONFIG.PICKS_FILE, { cache: "no-cache" });
+        if (!response.ok) return false;
+        const data = await response.json();
+        if (!data || !Array.isArray(data.picks)) return false;
+        state.picks = data.picks.filter(p => p && p.id !== undefined && p.id !== null);
+        return state.picks.length > 0;
+    } catch (error) {
+        return false;
+    }
+}
+
+function renderPicks() {
+    const grid = document.getElementById("picksGamesGrid");
+    const section = document.getElementById("picksSection");
+    if (!grid || !section) return;
+    if (!state.picks || !state.picks.length) { section.style.display = "none"; return; }
+    const games = state.picks
+        .map(p => state.allGames.find(g => String(g.id) === String(p.id)))
+        .filter(Boolean);
+    if (!games.length) { section.style.display = "none"; return; }
+    section.style.display = "";
+    renderGames(grid, games.slice(0, CONFIG.PICKS_COUNT));
+}
+```
+
+### هـ) في `games.js` — في مكان تحميل البيانات بعد `loadPopularityRanking()`، استدعِ التحميل ثم العرض:
+
+```js
+await loadPicks();
+// ... بعد ما يتعبى state.allGames (قبل renderMain أو معها):
+renderPicks();
+```
+
+(لو مكان الاستدعاء مش واضح، حط `renderPicks()` في أول `renderMain()` بعد سطر
+`renderPopularGames()` — القسم بيختفي لوحده لو الملف مش موجود.)
+
+### و) في `games.js` — مفاتيح الترجمة: في كتلة `ar` أضف:
+
+```js
+sfvxPicks: "اختيارات SFV-X",
+sfvxPicksNote: "ألعاب اخترناها بإيد — مش ترتيب حسب عدد اللعب",
+```
+
+وفي كتلة `en` أضف:
+
+```js
+sfvxPicks: "SFV-X Picks",
+sfvxPicksNote: "Hand-picked by us — not ranked by play counts",
+```
+
+---
+
+## تانيًا: البطل يعرض لعبة حقيقية — زر لعب + اسم + صورة
+
+الوضع الحالي (متحقق من الكود الحي): دالة `updateHero()` في `games.js`
+بتحط رقم اللعبة بس في `dataset.gameId`، والبطل نفسه عنوان عام من غير اسم
+لعبة ولا صورة ولا زر لعب. والجافاسكريبت بيسمع لزر `heroPlayButton`
+لكن الزر ده مش موجود أصلًا في `games.html` — يعني المستمع ميت.
+كمان `getFeaturedGame()` للزائر الجديد (من غير أي لعب مسجل) بترجع أول
+لعبة في الكتالوج، وهي لعبة عشوائية. عشان كده البطل هنا مربوط بلعبة
+مثبتة مختارة، مش بالترتيب التلقائي.
+
+### أ) في `games.js` — في `CONFIG`، أضف:
+
+```js
+/* Batch 3 — the hero always shows THIS game (Paper Minecraft:
+   rank 1 in popularity-ranking.json, direct evidence). Change the
+   id to feature a different game. Empty string = fall back to
+   getFeaturedGame() (most-played on this device / first in catalog). */
+FEATURED_GAME_ID: "76903",
+```
+
+### ب) في `games.html` — داخل `.hero-content`، بعد فقرة `heroDescription` وقبل `.hero-actions`، أضف:
+
+```html
+<div class="hero-featured" id="heroFeatured" style="display:flex;align-items:center;gap:12px;margin:14px 0;">
+    <img id="heroGameThumb" src="" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:12px;display:none;">
+    <div>
+        <div style="font-size:12px;opacity:.75;" data-i18n="heroFeaturedLabel">اللعبة المميزة</div>
+        <div id="heroGameTitle" style="font-weight:800;font-size:18px;"></div>
+    </div>
+</div>
+```
+
+وداخل `.hero-actions`، قبل زر «عشوائي»، أضف زر اللعب (ده الزر اللي
+الجافاسكريبت مستنيه أصلًا):
+
+```html
+<button class="primary-button" id="heroPlayButton" type="button">
+    <span>▶</span>
+    <span data-i18n="playNow">العب الآن</span>
+</button>
+```
+
+### ج) في `games.js` — استبدل دالة `updateHero()` الحالية بالنسخة دي:
+
+```js
+function updateHero() {
+    const section = DOM.featuredGame;
+    if (!section || !state.allGames.length) return;
+    const pinned = CONFIG.FEATURED_GAME_ID
+        ? state.allGames.find(g => String(g.id) === String(CONFIG.FEATURED_GAME_ID))
+        : null;
+    const game = pinned || getFeaturedGame();
+    if (!game) return;
+    section.dataset.gameId = game.id;
+    const titleEl = document.getElementById("heroGameTitle");
+    if (titleEl) titleEl.textContent = game.title || "";
+    const thumbEl = document.getElementById("heroGameThumb");
+    const thumb = game.thumb || game.thumbnail || game.image || "";
+    if (thumbEl && thumb) {
+        thumbEl.src = thumb;
+        thumbEl.alt = game.title || "";
+        thumbEl.style.display = "";
+    }
+}
+```
+
+### د) مفاتيح الترجمة — في كتلة `ar`:
+
+```js
+heroFeaturedLabel: "اللعبة المميزة",
+playNow: "العب الآن",
+```
+
+وفي كتلة `en`:
+
+```js
+heroFeaturedLabel: "Featured game",
+playNow: "Play now",
+```
+
+ملحوظة: مستمع زر اللعب موجود أصلًا في `games.js` (بيفتح `getFeaturedGame()`)
+— بعد الباتش ده الزر بقى موجود فعلًا فالمستمع هيشتغل. ولو غيّرت
+`FEATURED_GAME_ID` للعبة تانية، زر اللعب هيفتح اللعبة المثبتة الجديدة
+لأن `getFeaturedGame()` مش هي اللي بتتنده هنا — انتبه: زر اللعب الحالي
+بينادي `getFeaturedGame()` مش اللعبة المثبتة. عشان كده بدّل سطر المستمع ده:
+
+```js
+// قديم:
+DOM.heroPlayButton?.addEventListener("click", () => {
+    const game = getFeaturedGame();
+    if (game) playGame(game.id);
+});
+```
+
+بالنسخة دي:
+
+```js
+// جديد (Batch 3): play the pinned hero game, not the auto one.
+DOM.heroPlayButton?.addEventListener("click", () => {
+    const id = DOM.featuredGame?.dataset.gameId;
+    if (id) playGame(id);
+});
+```
+
+---
+
+## تالتًا: تنويع التصنيفات في الصفوف — مفيش تمن ألغاز ورا بعض
+
+الوضع الحالي: «الأكثر لعبًا» مرتب بعدد اللعب، فلما تتساوى الأرقام
+(صفر عند زائر جديد) بيطلع تمن ألعاب من نفس التصنيف ورا بعض — والتصنيف
+الأكبر (ألغاز: سبعمية وأربعين لعبة) بيغلب الصف. الحل: خلط دوري بعد الترتيب، من غير
+ما يغيّر الترتيب نفسه.
+
+### أ) في `games.js` — بعد دالة `sortedNewList()`، أضف:
+
+```js
+/* Batch 3 — category interleave: round-robin by category AFTER
+   sorting, so a row never shows eight puzzles in a row. Order inside
+   each category is kept; only the mix changes. */
+function interleaveCategories(list) {
+    const groups = {};
+    const order = [];
+    list.forEach(game => {
+        const cat = String(game.category || "").trim() || "other";
+        if (!groups[cat]) { groups[cat] = []; order.push(cat); }
+        groups[cat].push(game);
+    });
+    const out = [];
+    let i = 0, added = true;
+    while (added) {
+        added = false;
+        for (const cat of order) {
+            if (groups[cat][i] !== undefined) { out.push(groups[cat][i]); added = true; }
+        }
+        i++;
+    }
+    return out;
+}
+```
+
+### ب) في `renderPopularGames()`، بدّل السطر:
+
+```js
+// قديم:
+renderGames(DOM.popularGrid, sortedPopularList().slice(0, CONFIG.POPULAR_COUNT));
+// جديد:
+renderGames(DOM.popularGrid, interleaveCategories(sortedPopularList()).slice(0, CONFIG.POPULAR_COUNT));
+```
+
+---
+
+## رابعًا: الشبكة الرئيسية تعرض الألعاب على طول — قسم «كل الألعاب»
+
+الوضع الحالي (متحقق): الصفحة الرئيسية بتعرض ستاشر بطاقة بس (تمن «الأكثر لعبًا»
++ تمن «جديدة»)، وباقي الكتالوج مختفي ورا زر «عرض الكل» أو البحث.
+الزائر اللي بينزل لتحت من غير ما يدوس مبيشوفش غير الستاشر دول.
+الحل: قسم جديد تحت قسم «جديدة» يعرض الكتالوج كله مخلوط التصنيفات،
+على دفعات أربعة وخمسين بطاقة (نفس حجم الدفعة اللي التمرير اللانهائي بيستخدمه أصلًا)،
+ويتحمل كل ما الزائر ينزل — من غير ما يدوس بحث ولا «عرض الكل».
+
+### أ) في `games.html` — بعد قسم `newGamesSection` وقبل قسم `searchEmpty`، أضف:
+
+```html
+<!-- ALL GAMES (Batch 3) — full interleaved catalog, batched -->
+<section class="games-section" id="allGamesSection">
+    <div class="section-header">
+        <div>
+            <span class="section-kicker">🎮 BROWSE ALL</span>
+            <h2 data-i18n="allGames">كل الألعاب</h2>
+        </div>
+    </div>
+    <div class="games-grid" id="allGamesGrid"></div>
+    <div id="allGamesSentinel" aria-hidden="true" style="height:1px;grid-column:1/-1;"></div>
+    <div id="allGamesMore" style="text-align:center;margin:16px 0;"></div>
+</section>
+```
+
+### ب) في `games.js` — بعد دالة `renderNewGames()`، أضف:
+
+```js
+/* Batch 3 — ALL GAMES grid: the full catalog, category-interleaved,
+   rendered in BATCH_SIZE (54) chunks on scroll. Separate observer from
+   the search/view batching (state.batch) so the two never fight. */
+const allGamesState = { list: [], rendered: 0, observer: null };
+
+function renderAllGamesGrid() {
+    const grid = document.getElementById("allGamesGrid");
+    const section = document.getElementById("allGamesSection");
+    if (!grid || !section) return;
+    if (!allGamesState.list.length) {
+        allGamesState.list = interleaveCategories([...state.allGames]);
+        allGamesState.rendered = 0;
+        grid.innerHTML = "";
+    }
+    appendAllGamesBatch();
+}
+
+function appendAllGamesBatch() {
+    const grid = document.getElementById("allGamesGrid");
+    if (!grid) return;
+    const list = allGamesState.list;
+    const start = allGamesState.rendered;
+    if (start >= list.length) { updateAllGamesMore(); return; }
+    const slice = list.slice(start, start + CONFIG.BATCH_SIZE);
+    const temp = document.createElement("div");
+    temp.innerHTML = slice.map(game => renderGameCard(game, true)).join("");
+    bindGameCardNodes(temp);
+    while (temp.firstChild) grid.appendChild(temp.firstChild);
+    allGamesState.rendered += slice.length;
+    updateAllGamesMore();
+}
+
+function updateAllGamesMore() {
+    const box = document.getElementById("allGamesMore");
+    if (!box) return;
+    const left = allGamesState.list.length - allGamesState.rendered;
+    if (left <= 0) { box.innerHTML = ""; return; }
+    box.innerHTML = `<button type="button" class="sfvx-back-btn" id="allGamesLoadMore">`
+        + escapeHTML(translate("loadMore"))
+        + ` (${left})</button>`;
+    document.getElementById("allGamesLoadMore")?.addEventListener("click", appendAllGamesBatch);
+}
+
+function setupAllGamesSentinel() {
+    const sentinel = document.getElementById("allGamesSentinel");
+    if (!sentinel || allGamesState.observer) return;
+    if ("IntersectionObserver" in window && typeof window.IntersectionObserver === "function") {
+        allGamesState.observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => { if (entry.isIntersecting) appendAllGamesBatch(); });
+        }, { rootMargin: "600px" });
+        allGamesState.observer.observe(sentinel);
+    }
+}
+```
+
+### ج) في `renderMain()` — في فرع العرض الافتراضي، بعد سطري العرض الحاليين:
+
+```js
+// قديم:
+if (isDefault) {
+    updateResultsBar(0, 0, true);
+    renderPopularGames();
+    renderNewGames();
+    return;
+}
+```
+
+بدّلهم بـ:
+
+```js
+// جديد (Batch 3): default view also shows the full catalog grid.
+if (isDefault) {
+    updateResultsBar(0, 0, true);
+    renderPopularGames();
+    renderNewGames();
+    const allSection = document.getElementById("allGamesSection");
+    if (allSection) allSection.style.display = "";
+    renderAllGamesGrid();
+    setupAllGamesSentinel();
+    return;
+}
+```
+
+وفي نفس الدالة، قبل فرع العرض الافتراضي (جنب سطر إخفاء `newGamesSection`)، أضف إخفاء القسم الجديد في العروض التانية:
+
+```js
+const allSection = document.getElementById("allGamesSection");
+if (allSection) allSection.style.display = isDefault ? "" : "none";
+```
+
+### د) مفاتيح الترجمة — أضف المفتاح ده بس (مفتاح `loadMore` موجود أصلًا
+في العربي والإنجليزي — اتحققنا منه — فمتضيفوش تاني):
+
+في كتلة `ar`:
+
+```js
+allGames: "كل الألعاب",
+```
+
+وفي كتلة `en`:
+
+```js
+allGames: "All Games",
+```
+
+القسم ده بيستخدم نفس `renderGameCard` ونفس حجم الدفعة (أربعة وخمسين)
+اللي الموقع بيستخدمهم أصلًا، فمفيش كود بطاقات جديد.
+
+---
+
+## خامسًا: رسالة لوحة المتصدرين الفاضية — اتعملت أصلًا، مفيش باتش هنا
+
+اتحققنا من الكود الحي: دالة عرض لوحة المتصدرين في `games.js` فيها رسالة
+فاضية صادقة أصلًا بالعربي والإنجليزي («لا توجد بيانات بعد — كن أول من
+يلعب»). يعني البند ده خلصان من قبل الدفعة دي، ومفيش حاجة تتعمل فيه.
+لو الرسالة مش ظاهرة عندك، افتح لوحة المتصدرين من زائر جديد وهتلاقيها.
+التفاصيل في `live-check-20261212.md`.

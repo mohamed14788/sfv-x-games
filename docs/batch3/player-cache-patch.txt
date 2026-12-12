@@ -1,0 +1,139 @@
+# باتش التخزين المؤقت للكتالوج — صفحة اللاعب + صفحة الألعاب
+
+المشكلة (متحقق من الكود الحي): صفحة اللاعب `games/game-player/game-player.js`
+بتجيب ملف `games.json` كامل — حوالي اتنين ميجا — مع `cache: "no-store"`
+يعني من غير أي تخزين، في كل مرة لعبة بتتفتح. وصفحة الألعاب `games.js`
+بتجيبه مع `cache: "no-cache"` يعني بتعيد التحقق منه كل مرة.
+الزائر بيحمّل اتنين ميجا زيادة مع كل لعبة بيدوس عليها.
+
+الحل: Cache API (مخزن المتصفح المخصص للملفات الكبيرة) — مش `localStorage`
+(مش مناسب لحجم اتنين ميجا). أول مرة يتحمل من الشبكة ويتخزن، وبعدها كل
+فتحة لعبة تقرأ من المخزن من غير أي تحميل. لو المتصفح قديم ومفيهوش Cache API،
+الكود بيرجع للتحميل العادي لوحده — مفيش حاجة هتتكسر.
+عشان تحدّث الكتالوج بعدين، غيّر رقم النسخة `sfvx-catalog-v1` لـ `v2`
+والمتصفح هيحمّل النسخة الجديدة مرة واحدة بس.
+
+التوفير المتوقع: أول فتحة لعبة زي ما هي (اتنين ميجا مرة واحدة)، وكل فتحة
+بعدها صفر بايت للكتالوج لحد ما تمسح بيانات المتصفح أو تتغير النسخة.
+
+---
+
+## أولًا: صفحة اللاعب — `games/game-player/game-player.js`
+
+### أ) أضف الدالة دي قبل دالة تحميل قاعدة البيانات (قبل `loadGames` تقريبًا):
+
+```js
+/* Batch 3 — catalog cache. First open downloads games.json (~2MB) once
+   and stores it in the Cache API; later opens read it from cache (0 bytes).
+   Falls back to a plain network fetch when Cache API is unavailable or
+   the cached copy is corrupt. Bump the version to force a fresh download. */
+const CATALOG_CACHE_NAME = "sfvx-catalog-v1";
+
+async function loadCatalogCached(url) {
+    try {
+        if ("caches" in window) {
+            const cache = await caches.open(CATALOG_CACHE_NAME);
+            const hit = await cache.match(url);
+            if (hit) {
+                const cached = await hit.clone().json();
+                if (Array.isArray(cached) || (cached && Array.isArray(cached.games))) {
+                    return cached;
+                }
+                await cache.delete(url); // corrupt copy: drop it, fetch fresh
+            }
+            const response = await fetch(url, { cache: "no-cache" });
+            if (!response.ok) throw new Error("Failed to load games.json (" + response.status + ")");
+            await cache.put(url, response.clone());
+            return response.json();
+        }
+    } catch (error) {
+        console.warn("SFV-X catalog cache miss, fetching from network:", error);
+    }
+    const response = await fetch(url, { cache: "no-cache" });
+    if (!response.ok) throw new Error("Failed to load games.json (" + response.status + ")");
+    return response.json();
+}
+```
+
+### ب) داخل دالة تحميل قاعدة البيانات، بدّل كتلة الجلب الحالية:
+
+```js
+// قديم:
+const response =
+    await fetch(
+        CONFIG.GAMES_DATABASE_URL,
+        {
+            cache: "no-store"
+        }
+    );
+
+if (
+    !response.ok
+) {
+
+    throw new Error(
+        `Failed to load games.json (${response.status})`
+    );
+
+}
+
+const data =
+    await response.json();
+```
+
+بالسطر الواحد ده:
+
+```js
+// جديد (Batch 3): cached catalog — one ~2MB download, then 0 bytes.
+const data =
+    await loadCatalogCached(
+        CONFIG.GAMES_DATABASE_URL
+    );
+```
+
+وباقي الدالة زي ما هو (الفحص `Array.isArray(data)` والتعامل مع `data.games`
+بيفضل شغال لأن الدالة بترجع نفس الـ JSON).
+
+---
+
+## تانيًا: صفحة الألعاب — `games/02-Games/games.js`
+
+نفس الفكرة، عشان صفحة الألعاب نفسها متعيدش التحقق من الملف كل مرة.
+
+### أ) أضف نفس الدالتين (`CATALOG_CACHE_NAME` + `loadCatalogCached`) في `games.js`
+قبل دالة تحميل الألعاب (حوالي السطر تمنمية تلاتة وخمسين). انسخهم زي ما هم من القسم الأول.
+
+### ب) في دالة تحميل الألعاب، بدّل:
+
+```js
+// قديم:
+const response = await fetch("games.json", {
+    cache: "no-cache"
+});
+```
+
+بـ:
+
+```js
+// جديد (Batch 3): cached catalog — see loadCatalogCached above.
+const data = await loadCatalogCached("games.json");
+```
+
+وعدّل السطور اللي بعدها اللي كانت بتقرأ `response`:
+- سطر فحص `response.ok` يتشال (الدالة بترمي خطأ لوحدها لو التحميل فشل).
+- سطر `await response.json()` يتبدل باستخدام `data` مباشرة.
+- سطر فحص `games.json must contain an array` يفضل زي ما هو بس على `data`.
+
+ملحوظة: جلب ملف الترتيب `popularity-ranking.json` يفضل زي ما هو
+(`cache: "no-cache"`) — الملف صغير (حوالي تمنية كيلوبايت) ولازم يفضل
+طازة عشان أي تعديل في الترتيب أو التواريخ يبان فورًا.
+
+---
+
+## تالتًا: إزاي تتأكد إنه شغال (بعد التطبيق)
+
+1. افتح لعبة من الموقع، وبعدين افتح لعبة تانية.
+2. في أدوات المطور (Network): تاني فتحة لازم ميظهرش فيها طلب `games.json`
+   من الشبكة خالص — أو يظهر بحجم صفر.
+3. لو مسحت بيانات المتصفح، أول فتحة بعدها هتحمل الملف مرة واحدة بس،
+   وبعدها يرجع التخزين يشتغل.
