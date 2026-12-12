@@ -1478,19 +1478,35 @@ img {
         padding: 16px 12px 24px;
     }
     
-    .games-hero {
-        min-height: 290px;
-        padding: 24px 20px;
-        border-radius: var(--radius-lg);
-    }
+  /* جديد (Batch 3.1): shorter hero on phones. */
+   .games-hero {
+      min-height: 200px;
+      padding: 18px 16px;
+      border-radius: var(--radius-lg);
+   }
     
-    .hero-content h1 {
-        font-size: 26px;
-    }
+  /* جديد (Batch 3.1): */
+   .hero-content h1 {
+      font-size: 22px;
+   }
     
     .hero-content p {
         font-size: 12px;
     }
+   /* Batch 3.1 — smaller featured-game row on mobile (overrides inline styles). */
+   .hero-featured {
+      margin: 10px 0 !important;
+      gap: 10px !important;
+   }
+
+   #heroGameThumb {
+      width: 48px !important;
+      height: 48px !important;
+   }
+
+   #heroGameTitle {
+      font-size: 15px !important;
+   }
     
     .hero-actions {
         gap: 8px;
@@ -1534,27 +1550,34 @@ img {
         font-size: 9px;
     }
     
-    .games-grid {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-    }
-    
-    .loading-skeleton {
-        grid-template-columns: repeat(2, 1fr);
-        gap: 10px;
-    }
-    
-    .game-card-image {
-        height: 120px;
-    }
-    
-    .game-card-content {
-        padding: 10px 12px 12px;
-    }
-    
-    .game-card-title {
-        font-size: 11px;
-    }
+  /* جديد (Batch 3.1) — 3 columns on phones, like the big game sites:
+          the catalog is dense instead of two giant cards per row. */
+  .games-grid {
+          grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+   .loading-skeleton {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+   }
+          
+  /* جديد (Batch 3.1): shorter thumb, tighter content, title clamped to 2 lines. */
+   .game-card-image {
+      height: 84px;
+   }
+
+   .game-card-content {
+      padding: 8px 8px 10px;
+   }
+
+   .game-card-title {
+      font-size: 10px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+   }
     
     .game-card-meta {
         font-size: 7px;
@@ -1565,6 +1588,25 @@ img {
         padding: 6px;
         margin-top: 8px;
     }
+   /* Batch 3.1 — tighter info bar + stars row on mobile (overrides the
+      inline styles in renderGameCard). */
+   .game-card-content > div[style*="border-top"] {
+      margin-top: 6px !important;
+      padding-top: 6px !important;
+   }
+
+   .game-rating-stars-container {
+      margin-top: 6px !important;
+      padding: 4px !important;
+   }
+
+   .game-rating-stars-container .stars-list span {
+      font-size: 13px !important;
+   }
+
+   .game-rating-stars-container span[class^="rating-number-"] {
+      font-size: 9px !important;
+   }
     
     .section-header h2 {
         font-size: 16px;
@@ -1600,27 +1642,31 @@ img {
 }
 
 /* 400px - Small Mobile */
+/* جديد (Batch 3.1) — narrow phones keep 3 columns too; the old 1-column
+   rule made every card full-width and huge. */
 @media (max-width: 400px) {
-    .games-grid {
-        grid-template-columns: 1fr;
-    }
-    
-    .loading-skeleton {
-        grid-template-columns: 1fr;
-    }
-    
-    .game-card-image {
-        height: 170px;
-    }
-    
-    .games-hero {
-        min-height: 250px;
-        padding: 20px 16px;
-    }
-    
-    .hero-content h1 {
-        font-size: 22px;
-    }
+   .games-grid {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+   }
+
+   .loading-skeleton {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+   }
+
+   .game-card-image {
+      height: 76px;
+   }
+
+   .games-hero {
+      min-height: 190px;
+      padding: 16px;
+   }
+
+   .hero-content h1 {
+      font-size: 22px;
+   }
     
     .stats-bar {
         flex-direction: column;
