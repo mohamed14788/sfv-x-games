@@ -1,0 +1,235 @@
+# باتش إصلاح انكماش البطاقات — الدفعة 3.2 (games.css بس)
+
+## اللي حصل في 3.1 (متحقق من الكود الحي)
+قواعد 3.1 اتطبقت واتنشرت فعلًا (`repeat(3, 1fr)` حية، صورة البطاقة بقت
+`84px` بدل `120px` — وده باين في العرض). بس الشبكة لسه بتظهر عمود واحد
+من بطاقات كبيرة، والعمودين التاني والتالت مقصوصين على اليمين.
+
+## السبب الحقيقي (متحقق من الكود الحي، مش تخمين)
+عناصر الشبكة افتراضيًا `min-width: auto`، يعني المسار `1fr` مينفعش
+يصغر عن أعرض محتوى جواه. وأعرض محتوى في البطاقة:
+- عنوان اللعبة: القاعدة الأساسية في `games.css` بتقول
+  `white-space: nowrap` — فالعنوان مبيتلفش أبدًا، وعرضه الأدنى هو
+  طول العنوان كله (مثلًا «Geometry Dash Cube Adventure» حوالي متين بكسل).
+  باتش 3.1 حط `display: -webkit-box` و`line-clamp: 2` بس من غير ما
+  يلغي الـ `nowrap` — فالعنوان فضل مبيتلفش.
+- صف النجوم: `display: flex` من غير `flex-wrap` — خمس نجوم + نص
+  «لا تقييم بعد — كن أول من يقيّم» لازم ييجوا جنب بعض، فالصف لوحده
+  أعرض من البطاقة.
+- النتيجة: كل مسار `1fr` اتمد لحوالي تلتمية ستة وسبعين بكسل، الشبكة
+  كلها بقت أعرض من الشاشة، و`body { overflow-x: hidden }` قص العمودين
+  التاني والتالت. القاعدة `repeat(3, 1fr)` موجودة بس مش باينة.
+
+## الحل — كله في قاعدة `max-width: 600px` (بتسري كمان على 400px)
+1. `.game-card { min-width: 0 }` — اسمح للبطاقة تصغر عن محتواها.
+2. العنوان: `white-space: normal` — ألغي الـ `nowrap` عشان الـ `line-clamp`
+   يشتغل والعنوان يتلف على سطرين.
+3. صف النجوم: `flex-wrap: wrap` — النجوم في سطر، ونص التقييم في سطر تحته.
+4. شريط زر اللعب: `flex-wrap: wrap` — لو ضاق، عدد اللعب ينزل سطر تحته.
+5. البطل: ارتفاعه من المحتوى مش من `min-height` — فقلل هوامش العنوان
+   والأزرار، واخفي سطر الوصف العام على التليفون (لسه موجود في الكود
+   وبيظهر على الديسكتوب).
+
+ملحوظة مهمة: صورة البطل `position: absolute; inset: 0; height: 100%` —
+يعني هي مبتحددش ارتفاع البطل أصلًا، فـ `max-height` عليها مش هيقصر
+البطل، ومتحطوش.
+
+الملف المستهدف: `games/02-Games/games.css` بس. `games.js` متلمسش.
+
+---
+
+## أولًا: البطاقة تقدر تصغر — بعد قاعدتي الشبكة في `max-width: 600px`
+
+القاعدتين دول موجودين من 3.1، سيبهم زي ما هم:
+
+```css
+    .games-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+
+    .loading-skeleton {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+```
+
+وأضف بعدهم:
+
+```css
+    /* Batch 3.2 — let grid items shrink below their content width.
+       Without min-width: 0 the no-wrap title and the stars row force
+       every 1fr track to ~376px and the grid overflows (columns 2-3
+       clipped by body overflow-x: hidden). */
+    .game-card {
+        min-width: 0;
+    }
+```
+
+---
+
+## تانيًا: العنوان يتلف — في `max-width: 600px`
+
+بدّل قاعدة 3.1:
+
+```css
+/* قديم: */
+    .game-card-title {
+        font-size: 10px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.2): the base rule sets white-space: nowrap — without
+   this override the title never wraps, its min-content width stays
+   the full title, and the grid blows out. */
+    .game-card-title {
+        font-size: 10px;
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+```
+
+---
+
+## تالتًا: صف النجوم يتلف — في `max-width: 600px`
+
+بدّل قاعدة 3.1:
+
+```css
+/* قديم: */
+    .game-rating-stars-container {
+        margin-top: 6px !important;
+        padding: 4px !important;
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.2): let the row wrap — stars on one line, the rating
+   text on the next — instead of forcing the card wide. */
+    .game-rating-stars-container {
+        margin-top: 6px !important;
+        padding: 4px !important;
+        flex-wrap: wrap !important;
+        row-gap: 2px;
+    }
+```
+
+---
+
+## رابعًا: شريط زر اللعب يتلف — في `max-width: 600px`
+
+بدّل قاعدة 3.1:
+
+```css
+/* قديم: */
+    .game-card-content > div[style*="border-top"] {
+        margin-top: 6px !important;
+        padding-top: 6px !important;
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.2): */
+    .game-card-content > div[style*="border-top"] {
+        margin-top: 6px !important;
+        padding-top: 6px !important;
+        flex-wrap: wrap;
+        row-gap: 4px;
+    }
+```
+
+---
+
+## خامسًا: البطل أقصر فعلًا — في `max-width: 600px`
+
+البطل ارتفاعه من المحتوى، مش من `min-height` (200px من 3.1 أقل من
+المحتوى أصلًا). فاضغط المحتوى نفسه:
+
+بدّل:
+
+```css
+/* قديم: */
+    .hero-content h1 {
+        font-size: 22px;
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.2): tighter title spacing. */
+    .hero-content h1 {
+        font-size: 22px;
+        margin-top: 8px;
+    }
+```
+
+وبدّل:
+
+```css
+/* قديم: */
+    .hero-content p {
+        font-size: 12px;
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.2): hide the generic description on phones — the
+   title + featured game + buttons already say it, and this line costs
+   ~45px of hero height. Still in the DOM, still shown on desktop. */
+    .hero-content p {
+        display: none;
+    }
+```
+
+وبدّل:
+
+```css
+/* قديم: */
+    .hero-actions {
+        gap: 8px;
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.2): */
+    .hero-actions {
+        gap: 8px;
+        margin-top: 12px;
+    }
+```
+
+---
+
+## سادسًا: قاعدة `max-width: 400px` — مفيش تعديل هنا
+
+كل قواعد 3.2 اللي فوق في `max-width: 600px`، وهي بتسري على أي عرض
+أقل من ستمية بكسل — يعني على التليفونات الضيقة كمان. قاعدة 400px
+(تلاتة أعمدة + صورة 76px من 3.1) زي ما هي.
+
+---
+
+## سابعًا: اللي مش في الدفعة دي
+
+- الديسكتوب والتابلت (فوق `600px`) زي ما هم.
+- `games.js` متلمسش خالص.
+- ملحوظة منفصلة للمراجعة (مش في الباتش ده): في لقطات التحقق على
+  السمة الفاتحة نص البطل كان باين باهت — محتاج فحص منفصل قبل أي تعديل.
