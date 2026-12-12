@@ -1,0 +1,208 @@
+# باتش الهيرو الأصغر + تحديث مضمون لملف التصميم — الدفعة 3.3
+
+## اللي اتأكد (من فحص تليفون محمد + فحص متصفح اختبار + الكود الحي)
+- على تليفون محمد (كروم): الشبكة تلاتة أعمدة ومظبوطة، والهيدر والبطاقات
+  والإحصاءات كلها باينة. يعني الدفعة 3.2 شغالة.
+- متصفح الاختبار عرض نسخة قديمة من التصميم (بطاقات بعرض حوالي
+  ربعمية خمسين بكسل وعمودين مقصوصين — نفس أرقام المشكلة قبل 3.2
+  بالظبط): يعني كان عارض ملف CSS محفوظ قديم، مش الملف الحي.
+- اللي لسه واسع في سكرين شوت محمد نفسه: الهيرو — صورة عريضة واخدة
+  حوالي تلت الشاشة الأولى، وتحتها شريط الاقتراحات بعرض الشاشة كله.
+
+## الحل
+1. `games.html`: رابط ملف التصميم يبقى `games.css?v=3.3` — عشان أي
+   متصفح محفوظ عنده نسخة قديمة يجيب الملف الجديد فورًا بدل ما يعرض
+   التصميم القديم. (أي تعديل CSS بعد كده لازم يزوّد الرقم.)
+2. `games.css` (قاعدة `max-width: 600px` بس): الهيرو يتضغط — عنوان
+   أصغر، صورة اللعبة المميزة أصغر، وهوامش وأزرار أضيق. التوفير المتوقع
+   حوالي ستين بكسل من ارتفاع الهيرو (من حوالي مئتين وخمسين بكسل
+   لحوالي مئة وتسعين بكسل).
+3. الشبكة: `repeat(3, minmax(0, 1fr))` بدل `repeat(3, 1fr)` في قاعدتي
+   600px و400px — تأمين إضافي من بحث جوجل: المسار نفسه يقدر يصغر
+   لصفر حتى لو ظهر محتوى جديد مبيتلفش بعد كده.
+
+الملفات المستهدفة: `games/02-Games/games.html` (سطر واحد) +
+`games/02-Games/games.css`. `games.js` متلمسش.
+
+---
+
+## أولًا: رابط التصميم — `games.html` (داخل `<head>`)
+
+بدّل:
+
+```html
+<!-- قديم: -->
+<link rel="stylesheet" href="games.css">
+```
+
+بـ:
+
+```html
+<!-- جديد (Batch 3.3): versioned CSS so every browser fetches the
+     current stylesheet instead of a stale cached copy. -->
+<link rel="stylesheet" href="games.css?v=3.3">
+```
+
+---
+
+## تانيًا: الشبكة تتأمن — في قاعدتي `max-width: 600px` و`max-width: 400px`
+
+في كل قاعدة من الاتنين، بدّل:
+
+```css
+/* قديم: */
+    .games-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.3): minmax(0, 1fr) — the track itself can shrink to
+   zero, so no future unbreakable content can blow the grid out again. */
+    .games-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+    }
+```
+
+(قاعدة `.loading-skeleton` في نفس القاعدتين زي ما هي، متلمسهاش.)
+
+---
+
+## تالتًا: الهيرو يتضغط — في قاعدة `max-width: 600px`
+
+### أ) بدّل:
+
+```css
+/* قديم: */
+    .games-hero {
+        min-height: 200px;
+        padding: 18px 16px;
+        border-radius: var(--radius-lg);
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.3): shorter hero on phones. */
+    .games-hero {
+        min-height: 170px;
+        padding: 14px 16px;
+        border-radius: var(--radius-lg);
+    }
+```
+
+### ب) بدّل:
+
+```css
+/* قديم: */
+    .hero-content h1 {
+        font-size: 22px;
+        margin-top: 8px;
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.3): */
+    .hero-content h1 {
+        font-size: 20px;
+        margin-top: 6px;
+    }
+```
+
+### ج) بدّل قواعد صف اللعبة المميزة (من 3.1):
+
+```css
+/* قديم: */
+    .hero-featured {
+        margin: 10px 0 !important;
+        gap: 10px !important;
+    }
+
+    #heroGameThumb {
+        width: 48px !important;
+        height: 48px !important;
+    }
+
+    #heroGameTitle {
+        font-size: 15px !important;
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.3): smaller featured row. */
+    .hero-featured {
+        margin: 8px 0 !important;
+        gap: 8px !important;
+    }
+
+    #heroGameThumb {
+        width: 40px !important;
+        height: 40px !important;
+    }
+
+    #heroGameTitle {
+        font-size: 14px !important;
+    }
+```
+
+### د) بدّل:
+
+```css
+/* قديم: */
+    .hero-actions {
+        gap: 8px;
+        margin-top: 12px;
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.3): */
+    .hero-actions {
+        gap: 8px;
+        margin-top: 10px;
+    }
+```
+
+### هـ) بدّل:
+
+```css
+/* قديم: */
+    .primary-button,
+    .secondary-button {
+        height: 36px;
+        padding: 0 14px;
+        font-size: 10px;
+    }
+```
+
+بـ:
+
+```css
+/* جديد (Batch 3.3): */
+    .primary-button,
+    .secondary-button {
+        height: 32px;
+        padding: 0 14px;
+        font-size: 10px;
+    }
+```
+
+---
+
+## رابعًا: اللي مش في الدفعة دي
+
+- الديسكتوب والتابلت (فوق `600px`) زي ما هم.
+- `games.js` متلمسش خالص.
+- شريط الاقتراحات تحت الهيرو وشريط الإحصاءات زي ما هم — لو الهيرو
+  المضغوط مش كفاية، دول الخطوة اللي بعدها.
