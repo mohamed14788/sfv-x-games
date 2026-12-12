@@ -94,6 +94,13 @@ document.addEventListener("DOMContentLoaded", () => {
         SEARCH_DEBOUNCE_MS: 200,
         SEARCH_FUZZY_MIN: 0.65,
         RANKING_FILE: "popularity-ranking.json",
+    PICKS_FILE: "sfvx-picks.json",
+    PICKS_COUNT: 12,
+    /* Batch 3 — the hero always shows THIS game (Paper Minecraft:
+       rank 1 in popularity-ranking.json, direct evidence). Change the
+       id to feature a different game. Empty string = fall back to
+       getFeaturedGame() (most-played on this device / first in catalog). */
+    FEATURED_GAME_ID: "76903",
         POPULAR_COUNT: 8, 
 
         STORAGE_KEY: "sfvx_games_data", 
@@ -129,7 +136,7 @@ document.addEventListener("DOMContentLoaded", () => {
             heroTitle: "The world of games", 
             heroTitleStrong: "starts here", 
             heroDescription: "Discover a new collection of games and get ready for your next gaming experience.", 
-            playNow: "Play Now", 
+            playNow: "Play now",     sfvxPicks: "SFV-X Picks",     sfvxPicksNote: "Hand-picked by us — not ranked by play counts",     heroFeaturedLabel: "Featured game",     allGames: "All Games", 
             details: "Details", 
             randomGame: "Random", 
             gameCategories: "Game Categories", 
@@ -201,7 +208,7 @@ document.addEventListener("DOMContentLoaded", () => {
             heroTitle: "عالم الألعاب", 
             heroTitleStrong: "يبدأ هنا", 
             heroDescription: "اكتشف مجموعة جديدة من الألعاب واستعد لتجربة ألعابك القادمة.", 
-            playNow: "شغل الآن", 
+            playNow: "شغل الآن",    sfvxPicks: "اختيارات SFV-X",    sfvxPicksNote: "ألعاب اخترناها بإيد — مش ترتيب حسب عدد اللعب",    heroFeaturedLabel: "اللعبة المميزة",    allGames: "كل الألعاب", 
             details: "التفاصيل", 
             randomGame: "عشوائي", 
             gameCategories: "تصنيفات الألعاب", 
@@ -964,7 +971,37 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    function getRankingScore(id) {
+    /* Batch 3 — SFV-X PICKS. Optional file like the ranking file:
+   fetch failure / 404 / bad JSON fails silently and the section
+   simply stays hidden. Picks are editorial (hand-picked), never
+   labelled "most played". */
+async function loadPicks() {
+    try {
+        const response = await fetch(CONFIG.PICKS_FILE, { cache: "no-cache" });
+        if (!response.ok) return false;
+        const data = await response.json();
+        if (!data || !Array.isArray(data.picks)) return false;
+        state.picks = data.picks.filter(p => p && p.id !== undefined && p.id !== null);
+        return state.picks.length > 0;
+    } catch (error) {
+        return false;
+    }
+}
+
+function renderPicks() {
+    const grid = document.getElementById("picksGamesGrid");
+    const section = document.getElementById("picksSection");
+    if (!grid || !section) return;
+    if (!state.picks || !state.picks.length) { section.style.display = "none"; return; }
+    const games = state.picks
+        .map(p => state.allGames.find(g => String(g.id) === String(p.id)))
+        .filter(Boolean);
+    if (!games.length) { section.style.display = "none"; return; }
+    section.style.display = "";
+    renderGames(grid, games.slice(0, CONFIG.PICKS_COUNT));
+}
+
+function getRankingScore(id) {
         const score = state.ranking.scores[String(id)];
         return typeof score === "number" ? score : 0;
     }
@@ -1013,7 +1050,30 @@ document.addEventListener("DOMContentLoaded", () => {
     7.5 USER INTERACTION (Plays & Ratings) 
     ========================================================= */ 
 
-    function getGamePlays(id) {
+    /* Batch 3 — category interleave: round-robin by category AFTER
+   sorting, so a row never shows eight puzzles in a row. Order inside
+   each category is kept; only the mix changes. */
+function interleaveCategories(list) {
+    const groups = {};
+    const order = [];
+    list.forEach(game => {
+        const cat = String(game.category || "").trim() || "other";
+        if (!groups[cat]) { groups[cat] = []; order.push(cat); }
+        groups[cat].push(game);
+    });
+    const out = [];
+    let i = 0, added = true;
+    while (added) {
+        added = false;
+        for (const cat of order) {
+            if (groups[cat][i] !== undefined) { out.push(groups[cat][i]); added = true; }
+        }
+        i++;
+    }
+    return out;
+}
+
+function getGamePlays(id) {
         // Real count: backend total when sfvx-data.js has one cached, else this device.
         if (window.SFVX) return window.SFVX.getPlays(id);
         try {
@@ -1229,7 +1289,7 @@ document.addEventListener("DOMContentLoaded", () => {
     10. POPULAR / NEW 
     ========================================================= */ 
     function renderPopularGames() {
-        renderGames(DOM.popularGrid, sortedPopularList().slice(0, CONFIG.POPULAR_COUNT));
+        renderGames(DOM.popularGrid, interleaveCategories(sortedPopularList()).slice(0, CONFIG.POPULAR_COUNT));
     }
 
     function renderNewGames() {
@@ -1250,7 +1310,61 @@ document.addEventListener("DOMContentLoaded", () => {
        works. Every view change tears the old batching down first
        (observer disconnected, sentinel + button removed).
        --------------------------------------------------------- */
-    function currentBatchedList() {
+    /* Batch 3 — ALL GAMES grid: the full catalog, category-interleaved,
+   rendered in BATCH_SIZE (54) chunks on scroll. Separate observer from
+   the search/view batching (state.batch) so the two never fight. */
+const allGamesState = { list: [], rendered: 0, observer: null };
+
+function renderAllGamesGrid() {
+    const grid = document.getElementById("allGamesGrid");
+    const section = document.getElementById("allGamesSection");
+    if (!grid || !section) return;
+    if (!allGamesState.list.length) {
+        allGamesState.list = interleaveCategories([...state.allGames]);
+        allGamesState.rendered = 0;
+        grid.innerHTML = "";
+    }
+    appendAllGamesBatch();
+}
+
+function appendAllGamesBatch() {
+    const grid = document.getElementById("allGamesGrid");
+    if (!grid) return;
+    const list = allGamesState.list;
+    const start = allGamesState.rendered;
+    if (start >= list.length) { updateAllGamesMore(); return; }
+    const slice = list.slice(start, start + CONFIG.BATCH_SIZE);
+    const temp = document.createElement("div");
+    temp.innerHTML = slice.map(game => renderGameCard(game, true)).join("");
+    bindGameCardNodes(temp);
+    while (temp.firstChild) grid.appendChild(temp.firstChild);
+    allGamesState.rendered += slice.length;
+    updateAllGamesMore();
+}
+
+function updateAllGamesMore() {
+    const box = document.getElementById("allGamesMore");
+    if (!box) return;
+    const left = allGamesState.list.length - allGamesState.rendered;
+    if (left <= 0) { box.innerHTML = ""; return; }
+    box.innerHTML = `<button type="button" class="sfvx-back-btn" id="allGamesLoadMore">`
+        + escapeHTML(translate("loadMore"))
+        + ` (${left})</button>`;
+    document.getElementById("allGamesLoadMore")?.addEventListener("click", appendAllGamesBatch);
+}
+
+function setupAllGamesSentinel() {
+    const sentinel = document.getElementById("allGamesSentinel");
+    if (!sentinel || allGamesState.observer) return;
+    if ("IntersectionObserver" in window && typeof window.IntersectionObserver === "function") {
+        allGamesState.observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => { if (entry.isIntersecting) appendAllGamesBatch(); });
+        }, { rootMargin: "600px" });
+        allGamesState.observer.observe(sentinel);
+    }
+}
+
+function currentBatchedList() {
         if (state.view === "all-popular") return sortedPopularList();
         if (state.view === "all-new") return sortedNewList();
         return state.filteredGames;
@@ -1406,17 +1520,24 @@ document.addEventListener("DOMContentLoaded", () => {
         teardownBatching();
         const isDefault = state.view === "default";
         if (DOM.newGamesSection) {
-            DOM.newGamesSection.style.display = isDefault ? "" : "none";
-        }
+    DOM.newGamesSection.style.display = isDefault ? "" : "none";
+  }
+  const allSection = document.getElementById("allGamesSection");
+  if (allSection) allSection.style.display = isDefault ? "" : "none";
         if (DOM.searchEmpty) {
             DOM.searchEmpty.hidden = !(state.isSearching && state.view === "filtered" && state.filteredGames.length === 0);
         }
-        if (isDefault) {
-            updateResultsBar(0, 0, true);
-            renderPopularGames();
-            renderNewGames();
-            return;
-        }
+        // جديد (Batch 3): default view also shows the full catalog grid.
+  if (isDefault) {
+    updateResultsBar(0, 0, true);
+    renderPopularGames();
+    renderNewGames();
+    const allSection = document.getElementById("allGamesSection");
+    if (allSection) allSection.style.display = "";
+    renderAllGamesGrid();
+    setupAllGamesSentinel();
+    return;
+  }
         const list = currentBatchedList();
         state.batch.list = list;
         state.batch.rendered = 0;
@@ -2081,9 +2202,23 @@ function showAchievements() {
    --------------------------------------------------------- */ 
 
 function updateHero() {
-    const game = getFeaturedGame();
-    if (!game || !DOM.featuredGame) return;
-    DOM.featuredGame.dataset.gameId = game.id;
+    const section = DOM.featuredGame;
+    if (!section || !state.allGames.length) return;
+    const pinned = CONFIG.FEATURED_GAME_ID
+        ? state.allGames.find(g => String(g.id) === String(CONFIG.FEATURED_GAME_ID))
+        : null;
+    const game = pinned || getFeaturedGame();
+    if (!game) return;
+    section.dataset.gameId = game.id;
+    const titleEl = document.getElementById("heroGameTitle");
+    if (titleEl) titleEl.textContent = game.title || "";
+    const thumbEl = document.getElementById("heroGameThumb");
+    const thumb = game.thumb || game.thumbnail || game.image || "";
+    if (thumbEl && thumb) {
+        thumbEl.src = thumb;
+        thumbEl.alt = game.title || "";
+        thumbEl.style.display = "";
+    }
 }
 
 /* --------------------------------------------------------- 
@@ -2139,10 +2274,11 @@ function setupEventListeners() {
     DOM.sidebarClose?.addEventListener("click", closeSidebar);
     DOM.sidebarOverlay?.addEventListener("click", closeSidebar);
 
-    DOM.heroPlayButton?.addEventListener("click", () => {
-        const game = getFeaturedGame();
-        if (game) playGame(game.id);
-    });
+    // Batch 3: play the pinned hero game, not the auto one.
+  DOM.heroPlayButton?.addEventListener("click", () => {
+    const id = DOM.featuredGame?.dataset.gameId;
+    if (id) playGame(id);
+  });
 
     DOM.heroInfoButton?.addEventListener("click", () => {
         if (!getFeaturedGame()) return;
@@ -2244,7 +2380,9 @@ async function init() {
     }
     injectSFVXStyles();
     const rankingPromise = loadPopularityRanking();
+  await loadPicks();
     await loadGames();
+  renderPicks();
     // Ranking file is optional: if it arrived, re-render so Most Popular /
     // New Games use it; if it 404'd, the lists above already used the
     // overnight fallback order and nothing changes.
