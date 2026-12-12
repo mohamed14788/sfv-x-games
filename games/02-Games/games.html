@@ -236,8 +236,19 @@
                         <p data-i18n="heroDescription">
                             اكتشف مجموعة جديدة من الألعاب واستعد لتجربة اللعب التالية.
                         </p>
-                        <div class="hero-actions">
-                            <button class="primary-button" id="heroRandomButton" type="button">
+                        <div class="hero-featured" id="heroFeatured" style="display:flex;align-items:center;gap:12px;margin:14px 0;">
+                <img id="heroGameThumb" src="" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:12px;display:none;">
+                <div>
+                    <div style="font-size:12px;opacity:.75;" data-i18n="heroFeaturedLabel">اللعبة المميزة</div>
+                    <div id="heroGameTitle" style="font-weight:800;font-size:18px;"></div>
+                </div>
+            </div>
+            <div class="hero-actions">
+                            <button class="primary-button" id="heroPlayButton" type="button">
+                    <span>▶</span>
+                    <span data-i18n="playNow">العب الآن</span>
+                </button>
+                <button class="primary-button" id="heroRandomButton" type="button">
                                 <span>🎲</span>
                                 <span data-i18n="randomGame">عشوائي</span>
                             </button>
@@ -260,13 +271,17 @@
                     <span>🎮 اقتراحات SFV-X — جارٍ التحميل…</span>
     </div>
 
-    <!-- SFV-X Picks -->
-    <section class="games-section picks-section" id="picksSection">
+    <!-- SFV-X PICKS (Batch 3) — hand-picked, NOT ranked by plays -->
+    <section class="games-section" id="picksSection">
         <div class="section-header">
-            <h2 class="section-title" data-i18n="sfvxPicks">SFV-X Picks</h2>
-            <p class="section-subtitle" data-i18n="sfvxPicksNote">Hand-picked by the SFV-X team — the games we keep coming back to.</p>
+            <div>
+                <span class="section-kicker">✦ SFV-X PICKS</span>
+                <h2 data-i18n="sfvxPicks">اختيارات SFV-X</h2>
+            <p style="color:var(--text-muted,#aaa);margin:4px 0 0;font-size:13px;"
+               data-i18n="sfvxPicksNote">ألعاب اخترناها بإيد — مش ترتيب حسب عدد اللعب</p>
+            </div>
         </div>
-        <div class="games-grid picks-grid" id="picksGamesGrid">
+        <div class="games-grid" id="picksGamesGrid">
             <div class="loading-skeleton"><div class="skeleton-card"></div></div>
         </div>
     </section>
@@ -355,7 +370,19 @@
                 <!-- =========================================================
                      EMPTY SEARCH
                      ========================================================= -->
-                <section class="search-empty" id="searchEmpty" hidden>
+                    <!-- ALL GAMES (Batch 3) — full interleaved catalog, batched -->
+    <section class="games-section" id="allGamesSection">
+        <div class="section-header">
+            <div>
+                <span class="section-kicker">🎮 BROWSE ALL</span>
+                <h2 data-i18n="allGames">كل الألعاب</h2>
+            </div>
+        </div>
+        <div class="games-grid" id="allGamesGrid"></div>
+        <div id="allGamesSentinel" aria-hidden="true" style="height:1px;grid-column:1/-1;"></div>
+        <div id="allGamesMore" style="text-align:center;margin:16px 0;"></div>
+    </section>
+    <section class="search-empty" id="searchEmpty" hidden>
                     <div class="empty-icon">🔍</div>
                     <h2 data-i18n="noGamesFound">No games found</h2>
                     <p data-i18n="tryDifferentGame">Try searching for a different game or browse our categories.</p>
