@@ -855,17 +855,9 @@ document.addEventListener("DOMContentLoaded", () => {
    /* ========================================================= 
     7. DATA LOADING 
     ========================================================= */ 
-    async function loadGames() {
+    /* Batch 3 — catalog cache. First open downloads games.json (~2MB) once    and stores it in the Cache API; later opens read it from cache (0 bytes).    Falls back to a plain network fetch when Cache API is unavailable or    the cached copy is corrupt. Bump the version to force a fresh download. */ const CATALOG_CACHE_NAME = "sfvx-catalog-v1";  async function loadCatalogCached(url) {     try {         if ("caches" in window) {             const cache = await caches.open(CATALOG_CACHE_NAME);             const hit = await cache.match(url);             if (hit) {                 const cached = await hit.clone().json();                 if (Array.isArray(cached) || (cached && Array.isArray(cached.games))) {                     return cached;                 }                 await cache.delete(url); /* corrupt copy: drop it, fetch fresh */             }             const response = await fetch(url, { cache: "no-cache" });             if (!response.ok) throw new Error("Failed to load games.json (" + response.status + ")");             await cache.put(url, response.clone());             return response.json();         }     } catch (error) {         console.warn("SFV-X catalog cache miss, fetching from network:", error);     }     const response = await fetch(url, { cache: "no-cache" });     if (!response.ok) throw new Error("Failed to load games.json (" + response.status + ")");     return response.json(); }  async function loadGames() {
         try {
-            const response = await fetch("games.json", {
-                cache: "no-cache"
-            });
-
-            if (!response.ok) {
-                throw new Error(`HTTP ${response.status}`);
-            }
-
-            const data = await response.json();
+            /* جديد (Batch 3): cached catalog — see loadCatalogCached above. */        const data = await loadCatalogCached("games.json");
 
             if (!Array.isArray(data)) {
                 throw new Error("games.json must contain an array.");
