@@ -2305,11 +2305,7 @@ function renderGame(
     }
 
 
-    document.title =
-        `SFV-X Games | ${
-            game.title ||
-            "Game Player"
-        }`;
+    document.title =     `SFV-X Games | ${         game.title ||         "Game Player"     }`; /* Batch 3 — per-game SEO: real meta description + canonical per game,    so each game page describes its own game instead of the generic    "SFV-X Games Player" for all 1,999 games. */ (function updateGameSeo(game) {     var text = String((game && game.description) || "").replace(/\s+/g, " ").trim();     var desc = text ? text.slice(0, 155) : ("Play " + (game.title || "this game") + " free on SFV-X Games. No downloads, no sign-up.");     var meta = document.querySelector('meta[name="description"]');     if (meta) meta.setAttribute("content", desc);     var og = document.querySelector('meta[property="og:description"]');     if (og) og.setAttribute("content", desc);     var ogTitle = document.querySelector('meta[property="og:title"]');     if (ogTitle) ogTitle.setAttribute("content", "SFV-X Games | " + (game.title || "Game Player"));     var pageUrl = "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?gameId=" + encodeURIComponent(game.id);     var link = document.querySelector('link[rel="canonical"]');     if (!link) {         link = document.createElement("link");         link.setAttribute("rel", "canonical");         document.head.appendChild(link);     }     link.setAttribute("href", pageUrl); })(game);
 }
 
 
