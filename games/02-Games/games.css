@@ -95,6 +95,7 @@ html {
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+       overflow-x: hidden;
 }
 
 body {
@@ -366,6 +367,9 @@ img {
     margin-right: var(--sidebar-width);
     min-height: 100vh;
     transition: margin var(--transition-medium);
+}
+.games-main {
+       min-width: 0;
 }
 
 /* =========================================================
@@ -1726,4 +1730,27 @@ a:focus-visible {
 ::selection {
     background: var(--accent);
     color: white;
+}
+/* Batch 3.4 — house-ad row: the unstyled 512px thumbnail was forcing the
+   whole page wider than the phone. Constrain it and let the row shrink. */
+.sfvx-house-ad {
+       display: flex;
+       align-items: center;
+       gap: 10px;
+       width: 100%;
+       min-width: 0;
+}
+.sfvx-house-ad img {
+       width: 64px;
+       height: 48px;
+       object-fit: cover;
+       border-radius: 6px;
+       flex-shrink: 0;
+}
+.sfvx-house-ad-text {
+       flex: 1;
+       min-width: 0;
+}
+.sfvx-house-ad-btn {
+       flex-shrink: 0;
 }
