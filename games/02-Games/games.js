@@ -1204,10 +1204,10 @@ function getGamePlays(id) {
                     <div class="game-rating-stars-container" data-game-id="${escapeHTML(id)}" style="display: flex; align-items: center; justify-content: center; gap: 2px; margin-top: 10px; background: rgba(0,0,0,0.2); padding: 5px; border-radius: 8px;">
                         <div class="stars-list" style="display: flex; gap: 2px; cursor: pointer;">
                             ${[1, 2, 3, 4, 5].map(star => `
-                                <span data-star="${star}" data-game-id="${escapeHTML(id)}" onclick="handleStarClick('${escapeHTML(id)}', ${star}, this)" style="font-size: 16px; color: ${star <= Math.round(currentRating || 0) ? '#ffc107' : '#555'}; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">★</span>
+                                <span data-star="${star}" data-game-id="${escapeHTML(id)}" onclick="handleStarClick('${escapeHTML(id)}', ${star}, this)" style="font-size: 16px; color: ${star <= Math.round(currentRating || 0) ? '#a66bff' : '#555'}; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.2)'" onmouseout="this.style.transform='scale(1)'">★</span>
                             `).join('')}
                         </div>
-                        <span class="rating-number-${escapeHTML(id)}" style="font-size: 11px; margin-right: 6px; color: #ffc107; font-weight: bold;">${escapeHTML(ratingLabel)}</span>
+                        <span class="rating-number-${escapeHTML(id)}" style="font-size: 11px; margin-right: 6px; color: #ffffff; font-weight: bold;">${escapeHTML(ratingLabel)}</span>
                     </div>
                 </div> 
             </article> 
@@ -1660,7 +1660,7 @@ function currentBatchedList() {
                 ? window.SFVX.getRating(id)
                 : { avg: getGameRating(id), count: 0 };
             container.querySelectorAll(".stars-list span").forEach((star, index) => {
-                star.style.color = (index + 1) <= Math.round(info.avg || 0) ? "#ffc107" : "#555";
+                star.style.color = (index + 1) <= Math.round(info.avg || 0) ? "#a66bff" : "#555";
             });
             const label = container.querySelector('[class^="rating-number-"]');
             if (label) {
@@ -1806,6 +1806,7 @@ function playGame(id) {
 
         renderCategories();
         renderMain();
+     scrollToTop();
     }
  
 /* ========================================================= 
@@ -2016,11 +2017,11 @@ function setupNavigation() {
                 achievements: showAchievements
             };
 
-            actions[section]?.();
-
             if (window.innerWidth <= 850) {
                 closeSidebar();
             }
+
+         actions[section]?.();
         });
     });
 }
@@ -2319,7 +2320,7 @@ function handleStarClick(gameId, score, element) {
     stars.forEach((s, index) => {
         const starValue = index + 1;
         if (starValue <= score) {
-            s.style.color = '#ffc107'; // أصفر ذهبي للنقاط المختارة
+            s.style.color = '#a66bff'; // بنفسجي للنقاط المختارة
         } else {
             s.style.color = '#555';   // رمادي للنقاط غير المختارة
         }
