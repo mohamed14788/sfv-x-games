@@ -1146,11 +1146,11 @@ img {
 
 .game-card-favorite:hover {
     background: rgba(0, 0, 0, 0.7);
-    color: #fbbf24;
+    color: #a66bff;
 }
 
 .game-card-favorite.active {
-    color: #fbbf24;
+    color: #a66bff;
 }
 
 /* =========================================================
