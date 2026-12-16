@@ -1162,7 +1162,7 @@ function getGamePlays(id) {
                 type="button" 
                 aria-label="${isFavorite ? "Remove from favorites" : "Add to favorites"}" 
             > 
-                ${isFavorite ? "⭐" : "☆"} 
+                ${isFavorite ? "★" : "☆"} 
             </button> 
         ` : ""; 
 
@@ -1749,6 +1749,13 @@ function playGame(id) {
         saveFavorites(); 
         renderFavoritesBadge(); 
         applyFilters(); 
+        const isFavorite = state.favorites.some(item => normalizeFavoriteId(item) === favoriteId);
+        document.querySelectorAll(".game-card-favorite").forEach(button => {
+            if (normalizeFavoriteId(button.dataset.id) !== favoriteId) return;
+            button.classList.toggle("active", isFavorite);
+            button.textContent = isFavorite ? "★" : "☆";
+            button.setAttribute("aria-label", isFavorite ? "Remove from favorites" : "Add to favorites");
+        });
     } 
 
     function loadFavorites() { 
@@ -1806,7 +1813,10 @@ function playGame(id) {
 
         renderCategories();
         renderMain();
-     scrollToTop();
+     const section = document.getElementById("popularSection");
+    if (section && typeof section.scrollIntoView === "function") {
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
     }
  
 /* ========================================================= 
@@ -2069,7 +2079,10 @@ function resetSectionState() {
         const recent = [...state.allGames].reverse().slice(0, CONFIG.GAMES_PER_PAGE);
         state.filteredGames = recent;
         renderMain();
-        scrollToTop();
+        const section = document.getElementById("popularSection");
+    if (section && typeof section.scrollIntoView === "function") {
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
     }
 
 /* =========================================================
@@ -2116,7 +2129,10 @@ function showLeaderboard() {
     html += `<div id="sfvxPlayersBoard" style="margin-top:24px;"><h3 style="margin:0 0 8px;">👥 ${ar ? "أفضل اللاعبين" : "Top players"}</h3>
         <p style="color:var(--text-muted,#aaa);margin:0;">${ar ? "جارٍ التحميل…" : "Loading…"}</p></div></div>`;
     DOM.popularGrid.innerHTML = html;
-    scrollToTop();
+    const section = document.getElementById("popularSection");
+    if (section && typeof section.scrollIntoView === "function") {
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
     if (window.SFVX) {
         window.SFVX.getTopPlayers(10).then(rows => {
             const box = document.getElementById("sfvxPlayersBoard");
@@ -2158,7 +2174,10 @@ function showAchievements() {
                 <div class="sfvx-ach-desc">${escapeHTML(ar ? a.desc_ar : a.desc_en)}</div>
                 <div class="sfvx-ach-state">${a.unlocked ? (ar ? "✅ مفتوح" : "✅ Unlocked") : (ar ? "مقفل" : "Locked")}</div>
             </div>`).join("") + `</div></div>`;
-    scrollToTop();
+    const section = document.getElementById("popularSection");
+    if (section && typeof section.scrollIntoView === "function") {
+        section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 }
 
 /* --------------------------------------------------------- 
@@ -2389,7 +2408,7 @@ async function init() {
     if (window.SFVX) {
         try {
             const ok = await refreshVisibleStats();
-            if (ok) { renderPopularGames(); renderNewGames(); }
+            if (ok) { renderPopularGames(); renderNewGames(); renderPicks(); }
         } catch (e) {}
     }
     renderHouseAd();
