@@ -4,7 +4,7 @@
   <!-- الصفحة الرئيسية (redirect إلى 01-Entry) -->
   <url>
     <loc>https://mohamed14788.github.io/sfv-x-games/</loc>
-    <lastmod>2026-11-28</lastmod>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
@@ -37,6 +37,133 @@
   <url>
     <loc>https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html</loc>
     <lastmod>2026-11-28</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <!-- تصنيف ألغاز — 740 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/puzzle.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف خفيفة وسريعة — 375 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/hypercasual.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف أركيد — 248 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/arcade.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف مغامرات — 134 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/adventure.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف تصويب — 115 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/shooting.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف سباقات — 100 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/racing.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف رياضة — 89 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/sports.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف أكشن — 46 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/action.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف نقر — 44 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/clicker.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف بنات — 43 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/girls.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف ستيكمان — 16 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/stickman.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف أولاد — 11 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/boys.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف جماعية — 10 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/multiplayer.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف ثلاثية الأبعاد — 8 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/3d.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف طبخ — 7 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/cooking.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف كرة قدم — 7 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/soccer.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف .IO — 3 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/io.html</loc>
+    <lastmod>2026-12-16</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <!-- تصنيف لاعبان — 1 لعبة -->
+  <url>
+    <loc>https://mohamed14788.github.io/sfv-x-games/categories/2-player.html</loc>
+    <lastmod>2026-12-16</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
