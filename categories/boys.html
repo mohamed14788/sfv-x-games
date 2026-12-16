@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<!-- Batch 4 — category page (generated, do not edit by hand; re-run
+     generate-batch4.py). Static HTML on purpose: no 2 MB games.json download,
+     so Google sees the games and slow mobile data loads it fast. Live plays
+     and ratings stay on the games page. Language: same system as privacy.html
+     (ar/en, top toggle, sfvx_language -> geo cache -> browser -> Arabic). -->
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050507">
+<title>ألعاب أولاد مجانية | Boys Games | SFV-X Games</title>
+<meta name="description" content="العب 11 لعبة أولاد مجانية على SFV-X Games — ألعاب أولاد — أكشن وسباق وتحديات. Play 11 free Boys games on SFV-X Games — Games for boys — action, racing and challenges.">
+<link rel="canonical" href="https://mohamed14788.github.io/sfv-x-games/categories/boys.html">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Boys Games | SFV-X Games","url":"https://mohamed14788.github.io/sfv-x-games/categories/boys.html","inLanguage":["ar","en"],"description":"Play 11 free Boys games on SFV-X Games — no download, no sign-up.","mainEntity":{"@type":"ItemList","numberOfItems":11,"itemListElement":[{"@type": "ListItem", "position": 1, "url": "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?id=81346", "name": "Crowd Rush"}, {"@type": "ListItem", "position": 2, "url": "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?id=81941", "name": "Tank Craft Merge"}, {"@type": "ListItem", "position": 3, "url": "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?id=81783", "name": "Dilivery Challenge"}, {"@type": "ListItem", "position": 4, "url": "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?id=80866", "name": "EXPLORE HOLE"}, {"@type": "ListItem", "position": 5, "url": "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?id=78158", "name": "mutantblood"}, {"@type": "ListItem", "position": 6, "url": "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?id=76559", "name": "Dig out of Prison"}, {"@type": "ListItem", "position": 7, "url": "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?id=76339", "name": "Village Defense Battle"}, {"@type": "ListItem", "position": 8, "url": "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?id=76085", "name": "Zombie Defense: Last Stand"}, {"@type": "ListItem", "position": 9, "url": "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?id=69318", "name": "Funny Crazy Watermelon"}, {"@type": "ListItem", "position": 10, "url": "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?id=75326", "name": "The Hardest Game in World and Ever"}, {"@type": "ListItem", "position": 11, "url": "https://mohamed14788.github.io/sfv-x-games/games/game-player/game-player.html?id=75599", "name": "Sea Port: Controller"}]}}</script>
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<!-- Same stylesheet as the games page, same version (?v=3.3). No preload link:
+     the preload in games.html downloads the stylesheet twice. -->
+<link rel="stylesheet" href="../games/02-Games/games.css?v=3.5">
+<style>
+/* Batch 4 — category-page-only layout. The look comes from games.css. */
+.home-topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 4px;flex-wrap:wrap}
+.home-brand{font-weight:900;letter-spacing:2px;font-size:20px;line-height:1.1}
+.home-brand small{display:block;font-size:11px;letter-spacing:4px;color:var(--text-muted,#aaa)}
+.home-nav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.home-nav a{padding:8px 14px;border:1px solid var(--border);border-radius:20px;font-size:13px;font-weight:700}
+.home-nav a:hover{border-color:var(--accent-light)}
+.lang-toggle{background:transparent;color:var(--accent-light);border:1px solid var(--accent-light);border-radius:20px;padding:7px 16px;font-size:14px;font-family:inherit;cursor:pointer;white-space:nowrap}
+.lang-toggle:hover{background:var(--accent-light);color:#fff}
+.cat-head{margin:26px 0 8px}
+.cat-head h1{font-size:30px;margin:6px 0}
+.cat-count{font-size:15px;color:var(--text-muted,#aaa)}
+.cat-count strong{color:var(--accent-light);font-size:20px}
+.cat-desc{color:var(--text-muted,#aaa);font-size:14px;line-height:1.9;max-width:720px}
+.cat-note{font-size:13px;color:var(--text-muted,#aaa);margin:18px 0 0}
+.category-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.category-chip{padding:7px 14px;border:1px solid var(--border);border-radius:20px;font-size:13px;font-weight:700;background:var(--bg-card)}
+.category-chip:hover{border-color:var(--accent-light)}
+.category-chip.active{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (max-width:600px){.cat-head h1{font-size:24px}.home-brand{font-size:17px}}
+</style>
+</head>
+<body>
+<div class="games-content">
+
+<header class="home-topbar">
+  <a class="home-brand" href="../index.html">SFV-X<small>GAMES</small></a>
+  <nav class="home-nav">
+    <a href="../games/02-Games/games.html" data-ar="كل الألعاب" data-en="All Games">كل الألعاب</a>
+    <a href="../index.html" data-ar="الرئيسية" data-en="Home">الرئيسية</a>
+    <button class="lang-toggle" id="lang-toggle" type="button">English</button>
+  </nav>
+</header>
+
+<div class="cat-head">
+  <span class="hero-label" data-ar="✦ تصنيف" data-en="✦ CATEGORY">✦ تصنيف</span>
+  <h1><span data-ar="ألعاب أولاد" data-en="Boys Games">ألعاب أولاد</span></h1>
+  <div class="cat-count"><strong>11</strong> <span data-ar="لعبة" data-en="games">لعبة</span></div>
+  <p class="cat-desc" data-ar="ألعاب أولاد — أكشن وسباق وتحديات." data-en="Games for boys — action, racing and challenges.">ألعاب أولاد — أكشن وسباق وتحديات.</p>
+  <div class="hero-actions" style="margin-top:14px;">
+    <a class="primary-button" href="../games/02-Games/games.html"><span data-ar="تصفح كل الألعاب" data-en="Browse All Games">تصفح كل الألعاب</span></a>
+  </div>
+</div>
+
+<section class="games-section">
+  <div class="games-grid">
+<a class="game-card" href="../games/game-player/game-player.html?id=81346"><div class="game-card-image" style="background: radial-gradient(circle at center, rgba(124,60,255,.15), transparent 45%), var(--bg-elevated);"><img src="https://img.gamemonetize.com/s78z55gtwj0vg55pge85nbxjmejl1le4/512x384.jpg" alt="Crowd Rush" loading="lazy" onerror="this.style.display='none'"><div class="game-image-overlay"></div><span class="game-status">▶ PLAY</span></div><div class="game-card-content"><div class="game-card-title">Crowd Rush</div><div class="game-card-meta"><span class="game-card-category">Boys</span><span>1 Player, Battle</span></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);"><span class="game-card-play" data-ar="شغل" data-en="Play">شغل</span><span style="font-size:12px;color:var(--text-muted,#aaa);">SFV-X</span></div></div></a>
+<a class="game-card" href="../games/game-player/game-player.html?id=81941"><div class="game-card-image" style="background: radial-gradient(circle at center, rgba(124,60,255,.15), transparent 45%), var(--bg-elevated);"><img src="https://img.gamemonetize.com/pzqucy6ew2i5jep1a9gyp9oynxwg5e3f/512x384.jpg" alt="Tank Craft Merge" loading="lazy" onerror="this.style.display='none'"><div class="game-image-overlay"></div><span class="game-status">▶ PLAY</span></div><div class="game-card-content"><div class="game-card-title">Tank Craft Merge</div><div class="game-card-meta"><span class="game-card-category">Boys</span><span>1 Player, 2026 games</span></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);"><span class="game-card-play" data-ar="شغل" data-en="Play">شغل</span><span style="font-size:12px;color:var(--text-muted,#aaa);">SFV-X</span></div></div></a>
+<a class="game-card" href="../games/game-player/game-player.html?id=81783"><div class="game-card-image" style="background: radial-gradient(circle at center, rgba(124,60,255,.15), transparent 45%), var(--bg-elevated);"><img src="https://img.gamemonetize.com/3uy5roq035nap1l4yih1m55fq3b29ie5/512x384.jpg" alt="Dilivery Challenge" loading="lazy" onerror="this.style.display='none'"><div class="game-image-overlay"></div><span class="game-status">▶ PLAY</span></div><div class="game-card-content"><div class="game-card-title">Dilivery Challenge</div><div class="game-card-meta"><span class="game-card-category">Boys</span><span>Fun, Girl</span></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);"><span class="game-card-play" data-ar="شغل" data-en="Play">شغل</span><span style="font-size:12px;color:var(--text-muted,#aaa);">SFV-X</span></div></div></a>
+<a class="game-card" href="../games/game-player/game-player.html?id=80866"><div class="game-card-image" style="background: radial-gradient(circle at center, rgba(124,60,255,.15), transparent 45%), var(--bg-elevated);"><img src="https://img.gamemonetize.com/woadtmmita6f3xht2h9iau4njefumah2/512x384.jpg" alt="EXPLORE HOLE" loading="lazy" onerror="this.style.display='none'"><div class="game-image-overlay"></div><span class="game-status">▶ PLAY</span></div><div class="game-card-content"><div class="game-card-title">EXPLORE HOLE</div><div class="game-card-meta"><span class="game-card-category">Boys</span><span>endless, Escape</span></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);"><span class="game-card-play" data-ar="شغل" data-en="Play">شغل</span><span style="font-size:12px;color:var(--text-muted,#aaa);">SFV-X</span></div></div></a>
+<a class="game-card" href="../games/game-player/game-player.html?id=78158"><div class="game-card-image" style="background: radial-gradient(circle at center, rgba(124,60,255,.15), transparent 45%), var(--bg-elevated);"><img src="https://img.gamemonetize.com/fqjd5bw2xko25q679imd0vepoxvqvbu0/512x384.jpg" alt="mutantblood" loading="lazy" onerror="this.style.display='none'"><div class="game-image-overlay"></div><span class="game-status">▶ PLAY</span></div><div class="game-card-content"><div class="game-card-title">mutantblood</div><div class="game-card-meta"><span class="game-card-category">Boys</span><span>1 Player, RPG</span></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);"><span class="game-card-play" data-ar="شغل" data-en="Play">شغل</span><span style="font-size:12px;color:var(--text-muted,#aaa);">SFV-X</span></div></div></a>
+<a class="game-card" href="../games/game-player/game-player.html?id=76559"><div class="game-card-image" style="background: radial-gradient(circle at center, rgba(124,60,255,.15), transparent 45%), var(--bg-elevated);"><img src="https://img.gamemonetize.com/gokfzd6xa26p028449iszvq569msr1ko/512x384.jpg" alt="Dig out of Prison" loading="lazy" onerror="this.style.display='none'"><div class="game-image-overlay"></div><span class="game-status">▶ PLAY</span></div><div class="game-card-content"><div class="game-card-title">Dig out of Prison</div><div class="game-card-meta"><span class="game-card-category">Boys</span><span>3D, 3D Games</span></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);"><span class="game-card-play" data-ar="شغل" data-en="Play">شغل</span><span style="font-size:12px;color:var(--text-muted,#aaa);">SFV-X</span></div></div></a>
+<a class="game-card" href="../games/game-player/game-player.html?id=76339"><div class="game-card-image" style="background: radial-gradient(circle at center, rgba(124,60,255,.15), transparent 45%), var(--bg-elevated);"><img src="https://img.gamemonetize.com/1n4e2d83ibgcoqaqs36t797pz73x6h30/512x384.jpg" alt="Village Defense Battle" loading="lazy" onerror="this.style.display='none'"><div class="game-image-overlay"></div><span class="game-status">▶ PLAY</span></div><div class="game-card-content"><div class="game-card-title">Village Defense Battle</div><div class="game-card-meta"><span class="game-card-category">Boys</span><span>1 Player, 2026 games</span></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);"><span class="game-card-play" data-ar="شغل" data-en="Play">شغل</span><span style="font-size:12px;color:var(--text-muted,#aaa);">SFV-X</span></div></div></a>
+<a class="game-card" href="../games/game-player/game-player.html?id=76085"><div class="game-card-image" style="background: radial-gradient(circle at center, rgba(124,60,255,.15), transparent 45%), var(--bg-elevated);"><img src="https://img.gamemonetize.com/zjyt0g4rnl8v44qxt0gw4umcyzyqoxjv/512x384.jpg" alt="Zombie Defense: Last Stand" loading="lazy" onerror="this.style.display='none'"><div class="game-image-overlay"></div><span class="game-status">▶ PLAY</span></div><div class="game-card-content"><div class="game-card-title">Zombie Defense: Last Stand</div><div class="game-card-meta"><span class="game-card-category">Boys</span><span>1 Player, Adventure</span></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);"><span class="game-card-play" data-ar="شغل" data-en="Play">شغل</span><span style="font-size:12px;color:var(--text-muted,#aaa);">SFV-X</span></div></div></a>
+<a class="game-card" href="../games/game-player/game-player.html?id=69318"><div class="game-card-image" style="background: radial-gradient(circle at center, rgba(124,60,255,.15), transparent 45%), var(--bg-elevated);"><img src="https://img.gamemonetize.com/wlaqwtp1ov17j97sihvjzl7ndv4vlzat/512x384.jpg" alt="Funny Crazy Watermelon" loading="lazy" onerror="this.style.display='none'"><div class="game-image-overlay"></div><span class="game-status">▶ PLAY</span></div><div class="game-card-content"><div class="game-card-title">Funny Crazy Watermelon</div><div class="game-card-meta"><span class="game-card-category">Boys</span><span>1 Player, 2026 games</span></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);"><span class="game-card-play" data-ar="شغل" data-en="Play">شغل</span><span style="font-size:12px;color:var(--text-muted,#aaa);">SFV-X</span></div></div></a>
+<a class="game-card" href="../games/game-player/game-player.html?id=75326"><div class="game-card-image" style="background: radial-gradient(circle at center, rgba(124,60,255,.15), transparent 45%), var(--bg-elevated);"><img src="https://img.gamemonetize.com/v3eus367y2qs0plh3r5s74j67432kqxf/512x384.jpg" alt="The Hardest Game in World and Ever" loading="lazy" onerror="this.style.display='none'"><div class="game-image-overlay"></div><span class="game-status">▶ PLAY</span></div><div class="game-card-content"><div class="game-card-title">The Hardest Game in World and Ever</div><div class="game-card-meta"><span class="game-card-category">Boys</span><span>1 Player, 2025 games</span></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);"><span class="game-card-play" data-ar="شغل" data-en="Play">شغل</span><span style="font-size:12px;color:var(--text-muted,#aaa);">SFV-X</span></div></div></a>
+<a class="game-card" href="../games/game-player/game-player.html?id=75599"><div class="game-card-image" style="background: radial-gradient(circle at center, rgba(124,60,255,.15), transparent 45%), var(--bg-elevated);"><img src="https://img.gamemonetize.com/zl3m33542jw0z8zlfr9yq1wz7g7pekv1/512x384.jpg" alt="Sea Port: Controller" loading="lazy" onerror="this.style.display='none'"><div class="game-image-overlay"></div><span class="game-status">▶ PLAY</span></div><div class="game-card-content"><div class="game-card-title">Sea Port: Controller</div><div class="game-card-meta"><span class="game-card-category">Boys</span><span>1 Player, Boat</span></div><div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);"><span class="game-card-play" data-ar="شغل" data-en="Play">شغل</span><span style="font-size:12px;color:var(--text-muted,#aaa);">SFV-X</span></div></div></a>
+  </div>
+  <p class="cat-note" data-ar="كل ألعاب التصنيف هنا: 11 لعبة." data-en="All games in this category are here: 11 games.">كل ألعاب التصنيف هنا: 11 لعبة.</p>
+</section>
+
+<section class="games-section">
+  <div class="section-header">
+    <div>
+      <span class="section-kicker">EXPLORE</span>
+      <h2 data-ar="تصنيفات تانية" data-en="More Categories">تصنيفات تانية</h2>
+    </div>
+  </div>
+  <div class="category-chips">
+<a class="category-chip" href="puzzle.html" data-ar="ألغاز · 740" data-en="Puzzle · 740">ألغاز · 740</a>
+<a class="category-chip" href="hypercasual.html" data-ar="خفيفة وسريعة · 375" data-en="Hypercasual · 375">خفيفة وسريعة · 375</a>
+<a class="category-chip" href="arcade.html" data-ar="أركيد · 248" data-en="Arcade · 248">أركيد · 248</a>
+<a class="category-chip" href="adventure.html" data-ar="مغامرات · 134" data-en="Adventure · 134">مغامرات · 134</a>
+<a class="category-chip" href="shooting.html" data-ar="تصويب · 115" data-en="Shooting · 115">تصويب · 115</a>
+<a class="category-chip" href="racing.html" data-ar="سباقات · 100" data-en="Racing · 100">سباقات · 100</a>
+<a class="category-chip" href="sports.html" data-ar="رياضة · 89" data-en="Sports · 89">رياضة · 89</a>
+<a class="category-chip" href="action.html" data-ar="أكشن · 46" data-en="Action · 46">أكشن · 46</a>
+<a class="category-chip" href="clicker.html" data-ar="نقر · 44" data-en="Clicker · 44">نقر · 44</a>
+<a class="category-chip" href="girls.html" data-ar="بنات · 43" data-en="Girls · 43">بنات · 43</a>
+<a class="category-chip" href="stickman.html" data-ar="ستيكمان · 16" data-en="Stickman · 16">ستيكمان · 16</a>
+<a class="category-chip active" aria-current="page" href="boys.html" data-ar="أولاد · 11" data-en="Boys · 11">أولاد · 11</a>
+<a class="category-chip" href="multiplayer.html" data-ar="جماعية · 10" data-en="Multiplayer · 10">جماعية · 10</a>
+<a class="category-chip" href="3d.html" data-ar="ثلاثية الأبعاد · 8" data-en="3D · 8">ثلاثية الأبعاد · 8</a>
+<a class="category-chip" href="cooking.html" data-ar="طبخ · 7" data-en="Cooking · 7">طبخ · 7</a>
+<a class="category-chip" href="soccer.html" data-ar="كرة قدم · 7" data-en="Soccer · 7">كرة قدم · 7</a>
+<a class="category-chip" href="io.html" data-ar=".IO · 3" data-en=".IO · 3">.IO · 3</a>
+<a class="category-chip" href="2-player.html" data-ar="لاعبان · 1" data-en="2 Player · 1">لاعبان · 1</a>
+  </div>
+</section>
+
+<footer class="games-footer">
+  <div class="footer-content">
+    <span class="footer-brand">SFV-X GAMES</span>
+    <span class="footer-line"></span>
+    <span class="footer-tagline">THE NEXT PLAYGROUND</span>
+    <span class="footer-line"></span>
+    <span class="footer-year">© 2026</span>
+    <div class="footer-links" style="margin-top:10px">
+      <a href="../privacy.html" data-ar="سياسة الخصوصية" data-en="Privacy">سياسة الخصوصية</a> ·
+      <a href="../terms.html" data-ar="شروط الاستخدام" data-en="Terms">شروط الاستخدام</a> ·
+      <a href="../contact.html" data-ar="تواصل معنا" data-en="Contact">تواصل معنا</a>
+    </div>
+  </div>
+</footer>
+
+</div>
+<script>
+/* Language toggle — same logic as privacy.html (sfvx_language -> geo cache ->
+   browser language -> Arabic), adapted to a single DOM: every visible string
+   lives in a data-ar / data-en pair and this script swaps textContent. */
+(function(){
+  var KEY='sfvx_language', GEO='sfvx_geo_lang', TTL=7*24*60*60*1000;
+  function pick(){
+    try{
+      var s=localStorage.getItem(KEY);
+      if(s==='ar'||s==='en') return s;
+      var g=JSON.parse(localStorage.getItem(GEO)||'null');
+      if(g&&g.lang&&(g.lang==='ar'||g.lang==='en')&&Date.now()-g.ts<TTL) return g.lang;
+    }catch(e){}
+    var b=(navigator.language||'').slice(0,2);
+    if(b==='ar'||b==='en') return b;
+    return 'ar';
+  }
+  function apply(lang,save){
+    document.documentElement.lang=lang;
+    document.documentElement.dir=(lang==='ar')?'rtl':'ltr';
+    document.querySelectorAll('[data-ar]').forEach(function(el){
+      el.textContent=(lang==='ar')?el.getAttribute('data-ar'):el.getAttribute('data-en');
+    });
+    var t=document.getElementById('lang-toggle');
+    if(t) t.textContent=(lang==='ar')?'English':'عربي';
+    if(save){ try{ localStorage.setItem(KEY,lang); }catch(e){} }
+  }
+  var btn=document.getElementById('lang-toggle');
+  if(btn) btn.addEventListener('click',function(){
+    apply(document.documentElement.lang==='ar'?'en':'ar',true);
+  });
+  apply(pick(),false);
+})();
+</script>
+</body>
+</html>
